@@ -99,6 +99,48 @@ function summary(month: string) {
   };
 }
 
+/** A rough stand-in for the server's dashboard, ONLY for the preview. The real rules live on the server and are tested there. */
+function sampleDashboard(month: string) {
+  const s = summary(month);
+  const all = goals.map(withProgress);
+  const active = all.filter((g) => !g.completed);
+  const f = PROFILE.financial;
+  const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  const insights: { id: string; tone: string; text: string; basis: string }[] = [];
+  for (const b of s.budgets.filter((x) => x.status === "over").slice(0, 2)) {
+    insights.push({ id: `over-${b.category}`, tone: "warn", text: `${b.category[0].toUpperCase()}${b.category.slice(1)} is ${money(-b.remaining)} over its ${money(b.limit)} budget.`, basis: "Your budget and the spending you recorded." });
+  }
+  if (s.total_income > 0 && s.remaining > 0) {
+    insights.push({ id: "kept", tone: "good", text: `You've kept ${money(s.remaining)} of the ${money(s.total_income)} you received this month (${s.savings_rate_percent}%).`, basis: "Money received minus money spent, from your recorded entries." });
+  }
+  if (s.comparison && s.comparison.expense_change > 0) {
+    insights.push({ id: "more", tone: "info", text: `You've spent ${money(s.comparison.expense_change)} more than last month.`, basis: "Compares your recorded spending in both months. This month isn't over yet, so this can still change." });
+  }
+  const paced = active.find((g) => g.monthly_contribution && g.estimated_completion);
+  if (paced) {
+    const [y, m] = paced.estimated_completion!.split("-").map(Number);
+    const when = new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    insights.push({ id: "pace", tone: "info", text: `At ${money(paced.monthly_contribution!)} a month, you could reach "${paced.name}" around ${when}.`, basis: "Assumes you save the same amount every month, and doesn't count any interest." });
+  }
+  const actions = [];
+  if (s.entry_count === 0) actions.push({ id: "first-entry", text: "Add what you received and spent this month", to: "/money", add: true });
+  const over = s.budgets.find((x) => x.status === "over");
+  if (over) actions.push({ id: "review", text: `Review your ${over.category[0].toUpperCase()}${over.category.slice(1)} spending`, to: "/money", add: false });
+  if (all.length === 0) actions.push({ id: "first-goal", text: "Create your first savings goal", to: "/goals", add: false });
+  if (actions.length === 0) actions.push({ id: "profile", text: "Keep your profile up to date", to: "/profile", add: false });
+  return {
+    month, summary: s,
+    trend: Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5)).map((m) => {
+      const x = summary(m);
+      return { month: m, income: x.total_income, expenses: x.total_expenses, remaining: x.remaining };
+    }),
+    goals: { active: active.slice(0, 3), active_count: active.length, reached_count: all.length - active.length },
+    profile: { monthly_income: f.monthly_income, monthly_expenses: f.monthly_expenses, monthly_savings: f.monthly_savings, monthly_emi: f.monthly_emi, emergency_fund: f.emergency_fund },
+    insights: insights.slice(0, 4),
+    actions: actions.slice(0, 3),
+  };
+}
+
 const reply = (body: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 export function installSampleApi() {
@@ -120,6 +162,7 @@ export function installSampleApi() {
       if (method === "PUT") return reply({ display_name: body.display_name, financial: body, onboarding_complete: true });
       return reply(PROFILE);
     }
+    if (u.pathname === "/api/dashboard") return reply(sampleDashboard(month));
     if (u.pathname === "/api/money/summary") return reply(summary(month));
     if (u.pathname === "/api/money/trend") {
       const end = u.searchParams.get("end") ?? currentMonth();
