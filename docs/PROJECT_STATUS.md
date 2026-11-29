@@ -321,5 +321,11 @@ Sections 7, 11 and 12 above describe the plain, pre-design UI. Since then:
   - Maths in `backend/app/goals/calc.py` (plain code, 34 tests): to go, progress %, months left (each month after this one up to the target month, at least 1), suggested monthly amount (rounded up), months needed and estimated month at the user's own monthly amount, on track or not, overdue. Assumes the same saving every month and no interest; the page says so.
   - API: `GET /api/goals` (unfinished first by priority, reached last), `POST /api/goals`, `PUT /api/goals/{id}`, `DELETE /api/goals/{id}`. Every answer includes the calculated fields; calculated fields can't be sent in.
   - Website: `/goals` page (`frontend/src/goals/`): goal cards with progress bar and plan sentences, "Add money", edit/delete behind an options button, an empty state with one-tap common goals, pop-up forms. Goals is back in the menu and is a real feature tile on the landing page.
-- **Tests:** backend 193, frontend 183.
-- **Next:** Milestone 6 Dashboard (bring goals and insights onto Home), then Ask ArthSaathi.
+- **Milestone 6, Dashboard (30 Nov 2026):**
+  - `GET /api/dashboard?month=YYYY-MM` returns everything Home needs in one request: the month summary, the 6-month trend, up to three unfinished goals (plus counts), the profile's money numbers, insights and recommended actions. One database read covers this month, last month and the trend.
+  - Insights and actions are plain tested rules in `backend/app/dashboard/insights.py` (40 tests), never AI. At most four insights, warnings first; each carries a `basis` line saying what it is based on. At most three actions. Sentences use Indian number grouping and month names.
+  - Insight rules: overspent month; over-budget and near-budget categories; how much was kept; more or less spent than last month (worded "so far" while the month is running); biggest expense category; goal pace at the user's own monthly amount; months of usual expenses covered by emergency savings (from the profile).
+  - Home page (`frontend/src/home/HomePage.tsx`): overview (left, received, spent, plus budget left and loan EMIs only when they exist), "What your numbers say", "Your goals" with progress, and the 6-month chart. An empty month shows "Your usual month", labelled "From your profile".
+  - The Saathi panel now shows the server's recommended actions. Home and the panel share one request (`frontend/src/home/dashboard.ts`). The old browser-side next-steps code was removed.
+- **Tests:** backend 245, frontend 187.
+- **Next:** Milestone 7 Ask ArthSaathi (AI assistant), then settings and account deletion.

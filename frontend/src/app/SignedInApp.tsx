@@ -27,8 +27,6 @@ const NAV = [
   { to: "/profile", label: "Profile", icon: User },
 ];
 
-const PATHS = { money: "/money", profile: "/profile" } as const;
-
 function label(list: { value: string; label: string }[], value: string | null): string | null {
   return value ? list.find((o) => o.value === value)?.label ?? value : null;
 }
@@ -174,7 +172,6 @@ export default function SignedInApp() {
     );
   }
 
-  const go = (where: keyof typeof PATHS) => navigate(PATHS[where]);
   const showSaathi = location.pathname === "/" || location.pathname === "/money";
   const adding = Boolean((location.state as { add?: boolean } | null)?.add);
 
@@ -182,11 +179,11 @@ export default function SignedInApp() {
     <AppShell
       items={NAV}
       action={{ label: "Add entry", icon: Plus, onClick: () => navigate("/money", { state: { add: true } }) }}
-      side={showSaathi ? <SaathiPanel key={location.key} onAction={go} /> : undefined}
+      side={showSaathi ? <SaathiPanel key={location.key} /> : undefined}
       account={<AccountBox name={profile.display_name} />}
     >
       <Routes>
-        <Route path="/" element={<HomePage profile={profile} onGo={go} />} />
+        <Route path="/" element={<HomePage profile={profile} />} />
         {/* key: pressing "Add entry" while already on this page opens the form again */}
         <Route path="/money" element={<MoneyPage key={location.key} startAdding={adding} />} />
         <Route path="/goals" element={<GoalsPage />} />

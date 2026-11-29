@@ -25,6 +25,12 @@ const PROFILE = {
 
 let summaryBody: Record<string, unknown>;
 let trendBody: unknown;
+let goalsBody: { active: unknown[]; active_count: number; reached_count: number };
+let profileBody: Record<string, unknown> | null;
+let insightsBody: unknown[];
+let actionsBody: unknown[];
+let failDashboard: boolean;
+let dashboardCalls: number;
 
 function emptySummary(month: string) {
   return { month, total_income: 0, total_expenses: 0, remaining: 0, savings_rate_percent: null, entry_count: 0, categories: [], budgets: [], budget_total: 0, budget_spent: 0, budget_remaining: 0, comparison: null };
@@ -36,10 +42,27 @@ beforeEach(() => {
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
   summaryBody = {};
   trendBody = [];
+  goalsBody = { active: [], active_count: 0, reached_count: 0 };
+  profileBody = { monthly_income: 28000, monthly_expenses: 20000, monthly_savings: 3000, monthly_emi: null, emergency_fund: null };
+  insightsBody = [];
+  actionsBody = [
+    { id: "first-entry", text: "Add what you received and spent in November", to: "/money", add: true },
+    { id: "first-goal", text: "Create your first savings goal", to: "/goals", add: false },
+  ];
+  failDashboard = false;
+  dashboardCalls = 0;
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const month = new URL(url, "http://x").searchParams.get("month") ?? new URL(url, "http://x").searchParams.get("end") ?? "";
     const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (url === "/api/profile") return ok(PROFILE);
+    if (url.startsWith("/api/dashboard")) {
+      dashboardCalls += 1;
+      if (failDashboard) {
+        failDashboard = false;
+        return { ok: false, status: 503, json: async () => ({ detail: "We could not reach the database. Please try again in a moment." }) };
+      }
+      return ok({ month, summary: { ...emptySummary(month), ...summaryBody }, trend: trendBody, goals: goalsBody, profile: profileBody, insights: insightsBody, actions: actionsBody });
+    }
     if (url.startsWith("/api/money/summary")) return ok({ ...emptySummary(month), ...summaryBody });
     if (url.startsWith("/api/money/trend")) return ok(trendBody);
     if (url.startsWith("/api/transactions")) return ok({ month, entries: [], truncated: false });
@@ -69,7 +92,8 @@ test("home shows real totals and the 6-month chart when there is data", async ()
 test("the Saathi panel suggests next steps from real data", async () => {
   render(<App />);
   const panel = await screen.findByRole("complementary", { name: "Saathi panel" });
-  expect(await within(panel).findByRole("button", { name: /Add what you received and spent this month/ })).toBeInTheDocument();
+  expect(await within(panel).findByRole("button", { name: "Add what you received and spent in November" })).toBeInTheDocument();
+  expect(within(panel).getByRole("button", { name: "Create your first savings goal" })).toBeInTheDocument();
 });
 
 test("menu links move between pages, change the address and mark the current page", async () => {
@@ -184,4 +208,110 @@ test("Goals is in the menu and opens the goals page", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Goals" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/goals");
   expect(await screen.findByText("What are you saving for?")).toBeInTheDocument();
+});
+
+// ---------- Milestone 6: the dashboard ----------
+
+const LAPTOP = { id: "g1", name: "Laptop", target_amount: 60000, saved_amount: 15000, progress_percent: 25, completed: false };
+
+test("Home and the Saathi panel share one dashboard request", async () => {
+  render(<App />);
+  await screen.findByText("Let's start your month");
+  await within(screen.getByRole("complementary", { name: "Saathi panel" })).findByRole("button", { name: /Create your first savings goal/ });
+  expect(dashboardCalls).toBe(1);
+});
+
+test("an empty month shows the usual month from the profile, clearly labelled", async () => {
+  profileBody = { monthly_income: 28000, monthly_expenses: 20000, monthly_savings: 3000, monthly_emi: 2000, emergency_fund: null };
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "This month" });
+  expect(within(region).getByText("From your profile")).toBeInTheDocument();
+  expect(within(region).getByText("₹28,000")).toBeInTheDocument();
+  expect(within(region).getByText("₹20,000")).toBeInTheDocument();
+  expect(within(region).getByText("₹3,000")).toBeInTheDocument();
+  expect(within(region).getByText("₹2,000")).toBeInTheDocument();
+});
+
+test("the overview adds budget left and loan EMIs only when they exist", async () => {
+  summaryBody = { total_income: 28000, total_expenses: 14000, remaining: 14000, savings_rate_percent: 50, entry_count: 4, budget_total: 19000, budget_spent: 17800, budget_remaining: 1200 };
+  profileBody = { monthly_income: 28000, monthly_expenses: 20000, monthly_savings: null, monthly_emi: 2000, emergency_fund: null };
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "This month" });
+  expect(within(region).getByText("Budget left")).toBeInTheDocument();
+  expect(within(region).getByText("₹1,200")).toBeInTheDocument();
+  expect(within(region).getByText("of your ₹19,000 budget")).toBeInTheDocument();
+  expect(within(region).getByText("a month, from your profile")).toBeInTheDocument();
+});
+
+test("no budget and no EMIs means no such cards (nothing is invented)", async () => {
+  summaryBody = { total_income: 28000, total_expenses: 14000, remaining: 14000, savings_rate_percent: 50, entry_count: 4 };
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "This month" });
+  expect(within(region).queryByText(/Budget left|Over budget|Loan EMIs/)).not.toBeInTheDocument();
+});
+
+test("insights show the server's sentences with what each is based on", async () => {
+  insightsBody = [
+    { id: "over-shopping", tone: "warn", text: "Shopping is ₹800 over its ₹3,000 budget.", basis: "Your November budget and the spending you recorded." },
+    { id: "kept", tone: "good", text: "You've kept ₹14,000 of the ₹28,000 you received in November (50%).", basis: "Money received minus money spent, from your recorded entries." },
+  ];
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "What your numbers say" });
+  expect(within(region).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(region).getByText("Shopping is ₹800 over its ₹3,000 budget.")).toBeInTheDocument();
+  expect(within(region).getByText("Your November budget and the spending you recorded.")).toBeInTheDocument();
+});
+
+test("with no insights, that card is not shown at all", async () => {
+  render(<App />);
+  await screen.findByText("Let's start your month");
+  expect(screen.queryByText("What your numbers say")).not.toBeInTheDocument();
+});
+
+test("goals on Home show progress, how many more there are, and link to all goals", async () => {
+  goalsBody = { active: [LAPTOP], active_count: 3, reached_count: 1 };
+  const user = userEvent.setup();
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "Your goals" });
+  expect(within(region).getByText("Laptop")).toBeInTheDocument();
+  expect(within(region).getByText("₹15,000 of ₹60,000 · 25%")).toBeInTheDocument();
+  expect(within(region).getByRole("progressbar", { name: "Laptop progress" })).toHaveAttribute("aria-valuenow", "25");
+  expect(within(region).getByText("And 2 more in progress.")).toBeInTheDocument();
+  await user.click(within(region).getByRole("link", { name: /All goals/ }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Goals" })).toBeInTheDocument();
+});
+
+test("with no goals, Home offers to create one", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "Your goals" });
+  expect(within(region).getByText(/No goals yet/)).toBeInTheDocument();
+  expect(within(region).queryByRole("link", { name: /All goals/ })).not.toBeInTheDocument();
+  await user.click(within(region).getByRole("button", { name: "Create a goal" }));
+  expect(window.location.pathname).toBe("/goals");
+});
+
+test("when every goal is reached, Home says so", async () => {
+  goalsBody = { active: [], active_count: 0, reached_count: 2 };
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "Your goals" });
+  expect(within(region).getByText("You've reached all 2 of your goals.")).toBeInTheDocument();
+});
+
+test("a Saathi step opens the right page, and 'add' steps open the form", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const panel = await screen.findByRole("complementary", { name: "Saathi panel" });
+  await user.click(await within(panel).findByRole("button", { name: "Add what you received and spent in November" }));
+  expect(await screen.findByRole("form", { name: "Add entry" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/money");
+});
+
+test("if the dashboard can't load, Home says so and Try again works", async () => {
+  failDashboard = true;
+  const user = userEvent.setup();
+  render(<App />);
+  expect(await screen.findByText(/could not reach the database/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Let's start your month")).toBeInTheDocument();
 });
