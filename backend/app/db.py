@@ -100,7 +100,13 @@ class Database:
                              prefer="return=representation")
         return len(rows)
 
-    def rpc(self, function: str, args: dict[str, Any]) -> list[dict[str, Any]]:
+    def delete_where(self, table: str, **filters: str) -> None:
+        """Deletes the matching rows without reading them back (for tables that have no `id` column)."""
+        if not filters:
+            raise ValueError("delete_where needs at least one filter")
+        self._request("DELETE", table, params=self._eq(filters), prefer="return=minimal")
+
+    def rpc(self, function: str, args: dict[str, Any]) -> list[Any]:
         """Calls a database function. Functions run as the signed-in user."""
         return self._request("POST", f"rpc/{function}", json=args)
 

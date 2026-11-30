@@ -33,7 +33,18 @@ Free plan note: the server sleeps after about 15 minutes without visits. The fir
    - Site URL: the Vercel address
    - Redirect URLs: add the Vercel address and `http://localhost:5173`
 
-## 4. Check
+## 4. AI insights (optional)
+
+The app works without AI. To turn on AI-written insights:
+
+1. Create a free key at https://console.groq.com/keys.
+2. Render > arthsaathi-api > Environment: add `GROQ_API_KEY` with that key. Save (it redeploys). Never put the key in code, chat or GitHub.
+3. Optional settings (defaults are fine): `AI_MODEL` (default `openai/gpt-oss-120b`, must support strict JSON on Groq), `AI_INSIGHTS_DAILY_LIMIT` (default 5 refreshes per person per day).
+4. Recommended: in Groq > Settings > Data Controls, turn on Zero Data Retention.
+
+Each person still has to turn AI on themselves (Home asks once; Profile has the switch).
+
+## 5. Check
 
 - Open the Vercel address, sign up, finish onboarding, add an entry in My Money.
 - Both services redeploy automatically when `main` changes on GitHub.

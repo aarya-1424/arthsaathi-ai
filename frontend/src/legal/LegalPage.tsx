@@ -15,7 +15,7 @@ export type LegalKind = "privacy" | "terms" | "disclaimer";
 type Section = { heading: string; points: string[] };
 type Doc = { title: string; intro: string; sections: Section[] };
 
-const UPDATED = "26 November 2026";
+const UPDATED = "30 November 2026";
 
 const contactLine = CONTACT_EMAIL
   ? `Write to us at ${CONTACT_EMAIL}.`
@@ -31,7 +31,8 @@ const DOCS: Record<LegalKind, Doc> = {
         points: [
           "Your account: your email address and the name you ask us to call you. Your password is handled by our login provider and is never visible to us.",
           "Your profile answers: for example your occupation, state, monthly income and expenses, goals and comfort level. Optional questions can be left empty.",
-          "What you record: the income and expense entries and the budgets you add yourself.",
+          "What you record: the income and expense entries, the budgets and the savings goals you add yourself.",
+          "If you turn on AI insights: your choice, the AI-written insights we show you, and a count of how many times a day they were refreshed.",
         ],
       },
       {
@@ -50,6 +51,17 @@ const DOCS: Record<LegalKind, Doc> = {
         ],
       },
       {
+        heading: "AI insights (optional, off until you turn it on)",
+        points: [
+          "If you turn on AI insights, ArthSaathi sends a summary of your numbers to an AI service run by Groq, Inc., which writes the insights and next steps on your Home page.",
+          "What is sent: your totals for the month, spending by category, budgets, savings goals (including the names you gave them) and profile answers such as occupation, age range, dependents, usual income and expenses.",
+          "What is never sent: your name, your email address, your state, your notes or the descriptions of individual entries.",
+          "Groq processes this in the United States. Groq states that it does not keep this data by default, and may keep limited logs for up to 30 days to fix problems or investigate misuse.",
+          "ArthSaathi works out every amount itself and checks the AI's wording against your records before showing it. AI text can still be imperfect, so treat it as a helpful summary, not advice.",
+          "You can turn AI insights off at any time on your Profile page. Turning it off stops the sharing and deletes the AI-written text saved for you.",
+        ],
+      },
+      {
         heading: "Where it is kept and who can see it",
         points: [
           "Your data is stored in a database hosted by Supabase in Mumbai, India. The website is served by Vercel and the app server runs on Render.",
@@ -61,7 +73,8 @@ const DOCS: Record<LegalKind, Doc> = {
       {
         heading: "Your choices",
         points: [
-          "You can change your profile and edit or delete any entry or budget at any time inside the app.",
+          "You can change your profile and edit or delete any entry, budget or goal at any time inside the app.",
+          "You choose whether AI insights are on. They are off unless you turn them on.",
           `You can ask us to delete your account and everything stored with it. ${contactLine}`,
         ],
       },
@@ -142,6 +155,7 @@ const DOCS: Record<LegalKind, Doc> = {
         points: [
           "Totals, charts, budgets and next steps are calculated from the amounts you enter. If an entry is missing or wrong, the result will be too.",
           "Examples such as the 50/30/20 split are common starting points shown for illustration. They are not advice for your situation.",
+          "If you turn on AI insights, the sentences are written by AI. The amounts in them come from your records and are checked, but the wording is a general observation, not advice for your situation.",
           "Nothing in ArthSaathi is a promise or guarantee of savings, returns or any financial result.",
         ],
       },

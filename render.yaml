@@ -23,3 +23,5 @@ services:
         sync: false
       - key: CORS_ORIGINS # the Vercel website address, e.g. https://arthsaathi.vercel.app
         sync: false
+      - key: GROQ_API_KEY # optional: turns on AI insights. Secret: type it only in the Render dashboard.
+        sync: false

@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     # How long to wait for the database before giving up (seconds).
     db_timeout_seconds: float = 10.0
 
+    # --- AI (optional). With no key the app works exactly as before, using its own plain rules. ---
+    # Secret key for Groq (console.groq.com). Set it only in the hosting dashboard or backend/.env, never in code.
+    groq_api_key: str = ""
+    ai_base_url: str = "https://api.groq.com/openai/v1"
+    # Must be a model that supports strict JSON answers on Groq.
+    ai_model: str = "openai/gpt-oss-120b"
+    ai_timeout_seconds: float = 30.0
+    # How many times a day one user's insights may be re-written by the AI (protects the AI bill).
+    ai_insights_daily_limit: int = 5
+
     @property
     def cors_origin_list(self) -> list[str]:
         # Browsers send the address without a "/" at the end, so remove one if it was typed in.

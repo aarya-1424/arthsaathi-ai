@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Plus, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -8,6 +8,8 @@ import { currentMonth, monthLabel, shortMonth } from "../money/types";
 import { rupees, type Profile } from "../profile/types";
 import { AreaChart } from "../ui/charts";
 import { Button, Card, cn, CountUpRupees, Progress, Skeleton } from "../ui/components";
+import { aiReady, useAiInsights } from "./aiInsights";
+import { AiOptIn } from "./AiOptIn";
 import { fetchDashboard, type Dashboard } from "./dashboard";
 
 function greeting(): string {
@@ -19,8 +21,10 @@ const DOT = { good: "bg-success", info: "bg-muted", warn: "bg-warn" };
 const linkClass = "flex items-center gap-1 text-sm text-muted transition hover:text-text";
 
 /**
- * Home: the dashboard. Every number and sentence here comes from the server, worked out from
- * the user's own entries, budgets, goals and profile. Nothing is invented; empty parts say how to start.
+ * Home: the dashboard. Every number here comes from the server, worked out from the user's own
+ * entries, budgets, goals and profile. Nothing is invented; empty parts say how to start.
+ * The insights start as the server's plain-rule sentences. If the person has turned AI on, they are
+ * swapped for AI-written ones (already checked by the server) as soon as those arrive.
  */
 export function HomePage(props: { profile: Profile }) {
   const { session } = useAuth();
@@ -28,6 +32,7 @@ export function HomePage(props: { profile: Profile }) {
   const month = currentMonth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
+  const ai = useAiInsights(month);
 
   const load = useCallback(() => {
     setError("");
@@ -48,6 +53,10 @@ export function HomePage(props: { profile: Profile }) {
   // Small cards under the big one: Received, Spent, plus Budget and EMIs when they exist (2, 3 or 4 cards).
   const extras = (s && s.budget_total > 0 ? 1 : 0) + (emi > 0 ? 1 : 0);
   const loneCard = extras === 1 ? "col-span-2 sm:col-span-1" : ""; // a third card fills the row on phones
+  const fromAi = aiReady(ai);
+  const insights = fromAi ? ai.insights : data?.insights ?? [];
+  // Ask once, and only when AI is set up on the server. "Not now" is remembered.
+  const askAboutAi = ai?.status === "off" && ai.available && !ai.decided;
 
   return (
     <div className="flex flex-col gap-6">
@@ -136,12 +145,21 @@ export function HomePage(props: { profile: Profile }) {
         </section>
       )}
 
-      {data && data.insights.length > 0 && (
+      {data && askAboutAi && <AiOptIn />}
+
+      {data && insights.length > 0 && (
         <section aria-labelledby="insights-title">
           <Card className="flex flex-col gap-4">
-            <h2 id="insights-title" className="font-semibold">What your numbers say</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="insights-title" className="font-semibold">What your numbers say</h2>
+              {fromAi && (
+                <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-ink-800 px-2.5 py-1 text-xs text-muted">
+                  <Sparkles size={12} aria-hidden="true" className="text-accent" />Written by AI
+                </span>
+              )}
+            </div>
             <ul className="flex flex-col gap-4">
-              {data.insights.map((i) => (
+              {insights.map((i) => (
                 <li key={i.id} className="flex gap-3">
                   <span aria-hidden="true" className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", DOT[i.tone])} />
                   <span className="flex flex-col gap-0.5">
@@ -151,6 +169,11 @@ export function HomePage(props: { profile: Profile }) {
                 </li>
               ))}
             </ul>
+            {fromAi && (
+              <p className="border-t border-line pt-3 text-xs text-muted">
+                AI chose and worded these from your own numbers. ArthSaathi checked every amount against your records. This is not financial advice.
+              </p>
+            )}
           </Card>
         </section>
       )}

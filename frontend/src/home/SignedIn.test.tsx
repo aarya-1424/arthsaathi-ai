@@ -31,6 +31,23 @@ let insightsBody: unknown[];
 let actionsBody: unknown[];
 let failDashboard: boolean;
 let dashboardCalls: number;
+let aiBody: unknown; // what /api/dashboard/ai answers
+let aiAfterTurningOn: unknown; // what it answers once the person has said yes
+let aiSettings: { enabled: boolean; decided: boolean; available: boolean };
+let aiCalls: number;
+let aiSaves: unknown[];
+let failAiSave: boolean;
+
+const AI_READY = {
+  status: "ready",
+  insights: [
+    { id: "ai-1", tone: "warn", text: "Shopping is ₹800 over budget, right when you are saving for your laptop.", basis: "Your November budget and your goals." },
+    { id: "ai-2", tone: "good", text: "You've kept ₹14,000 so far, a strong month for a beginner.", basis: "Your November entries." },
+  ],
+  actions: [{ id: "ai-step-1", text: "Move ₹5,000 into your Laptop goal", to: "/goals", add: false }],
+  generated_at: null,
+};
+const RULE_INSIGHT = { id: "kept", tone: "good", text: "You've kept ₹14,000 of the ₹28,000 you received in November (50%).", basis: "Money received minus money spent, from your recorded entries." };
 
 function emptySummary(month: string) {
   return { month, total_income: 0, total_expenses: 0, remaining: 0, savings_rate_percent: null, entry_count: 0, categories: [], budgets: [], budget_total: 0, budget_spent: 0, budget_remaining: 0, comparison: null };
@@ -51,10 +68,30 @@ beforeEach(() => {
   ];
   failDashboard = false;
   dashboardCalls = 0;
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+  aiBody = { status: "unavailable" };
+  aiAfterTurningOn = AI_READY;
+  aiSettings = { enabled: false, decided: false, available: false };
+  aiCalls = 0;
+  aiSaves = [];
+  failAiSave = false;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const month = new URL(url, "http://x").searchParams.get("month") ?? new URL(url, "http://x").searchParams.get("end") ?? "";
     const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (url === "/api/profile") return ok(PROFILE);
+    if (url.startsWith("/api/dashboard/ai")) {
+      aiCalls += 1;
+      return ok(aiBody);
+    }
+    if (url === "/api/ai/settings") {
+      if (init?.method === "PUT") {
+        if (failAiSave) return { ok: false, status: 503, json: async () => ({ detail: "down" }) };
+        const body = JSON.parse(String(init.body));
+        aiSaves.push(body);
+        aiSettings = { ...aiSettings, enabled: body.enabled, decided: true };
+        aiBody = body.enabled ? aiAfterTurningOn : { status: "off", decided: true, available: aiSettings.available };
+      }
+      return ok(aiSettings);
+    }
     if (url.startsWith("/api/dashboard")) {
       dashboardCalls += 1;
       if (failDashboard) {
@@ -314,4 +351,157 @@ test("if the dashboard can't load, Home says so and Try again works", async () =
   expect(await screen.findByText(/could not reach the database/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Let's start your month")).toBeInTheDocument();
+});
+
+
+// ---------- AI insights (optional, off until the person turns them on) ----------
+
+test("with AI ready, Home shows the AI's sentences, says so, and the panel shows the AI's steps", async () => {
+  insightsBody = [RULE_INSIGHT];
+  aiBody = AI_READY;
+  render(<App />);
+  const card = (await screen.findByRole("heading", { name: "What your numbers say" })).closest("section")!;
+  expect(await within(card).findByText("Shopping is ₹800 over budget, right when you are saving for your laptop.")).toBeInTheDocument();
+  expect(within(card).getByText("Your November budget and your goals.")).toBeInTheDocument();
+  expect(within(card).getByText("Written by AI")).toBeInTheDocument();
+  expect(within(card).getByText(/checked every amount against your records/)).toBeInTheDocument();
+  expect(within(card).queryByText(RULE_INSIGHT.text)).not.toBeInTheDocument();
+  const panel = screen.getByRole("complementary", { name: "Saathi panel" });
+  expect(await within(panel).findByRole("button", { name: "Move ₹5,000 into your Laptop goal" })).toBeInTheDocument();
+  expect(within(panel).getByText(/Suggested by AI/)).toBeInTheDocument();
+  expect(within(panel).queryByRole("button", { name: "Create your first savings goal" })).not.toBeInTheDocument();
+});
+
+test("AI insights show even when the plain rules had nothing to say", async () => {
+  aiBody = AI_READY;
+  render(<App />);
+  expect(await screen.findByText("You've kept ₹14,000 so far, a strong month for a beginner.")).toBeInTheDocument();
+});
+
+test.each([
+  ["unavailable", { status: "unavailable" }],
+  ["at today's limit", { status: "limit" }],
+  ["nothing to say", { status: "empty" }],
+  ["ready but empty", { status: "ready", insights: [], actions: [] }],
+  ["a strange answer", { hello: "world" }],
+  ["not an object", "oops"],
+])("when the AI is %s, the standard insights and steps simply stay", async (_name, body) => {
+  insightsBody = [RULE_INSIGHT];
+  aiBody = body;
+  render(<App />);
+  expect(await screen.findByText(RULE_INSIGHT.text)).toBeInTheDocument();
+  const panel = screen.getByRole("complementary", { name: "Saathi panel" });
+  expect(await within(panel).findByRole("button", { name: "Create your first savings goal" })).toBeInTheDocument();
+  await waitFor(() => expect(aiCalls).toBeGreaterThan(0));
+  expect(screen.queryByText("Written by AI")).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /insights written just for you/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("if the AI request itself fails, Home still works", async () => {
+  insightsBody = [RULE_INSIGHT];
+  aiBody = null;
+  render(<App />);
+  expect(await screen.findByText(RULE_INSIGHT.text)).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("AI steps are used only when the AI gave some", async () => {
+  aiBody = { ...AI_READY, actions: [] };
+  render(<App />);
+  expect(await screen.findByText("Written by AI")).toBeInTheDocument();
+  const panel = screen.getByRole("complementary", { name: "Saathi panel" });
+  expect(await within(panel).findByRole("button", { name: "Create your first savings goal" })).toBeInTheDocument();
+  expect(within(panel).queryByText(/Suggested by AI/)).not.toBeInTheDocument();
+});
+
+test("Home and the Saathi panel share one AI request", async () => {
+  aiBody = AI_READY;
+  render(<App />);
+  await screen.findByText("Written by AI");
+  await within(screen.getByRole("complementary", { name: "Saathi panel" })).findByRole("button", { name: "Move ₹5,000 into your Laptop goal" });
+  expect(aiCalls).toBe(1);
+});
+
+test("a person who has not been asked sees the question, and saying yes turns AI on", async () => {
+  const user = userEvent.setup();
+  insightsBody = [RULE_INSIGHT];
+  aiBody = { status: "off", decided: false, available: true };
+  render(<App />);
+  const ask = (await screen.findByRole("heading", { name: "Want insights written just for you?" })).closest("section")!;
+  expect(within(ask).getByText(/Never sent: your name, your email or your state/)).toBeInTheDocument();
+  expect(within(ask).getByRole("link", { name: "How your data is used" })).toHaveAttribute("href", "/privacy");
+  expect(screen.getByText(RULE_INSIGHT.text)).toBeInTheDocument(); // the standard insights are still there meanwhile
+  expect(aiSaves).toEqual([]); // nothing is switched on just by looking
+
+  await user.click(within(ask).getByRole("button", { name: "Turn on AI insights" }));
+  expect(await screen.findByText("Written by AI")).toBeInTheDocument();
+  expect(aiSaves).toEqual([{ enabled: true }]);
+  expect(screen.queryByRole("heading", { name: "Want insights written just for you?" })).not.toBeInTheDocument();
+  const panel = screen.getByRole("complementary", { name: "Saathi panel" });
+  expect(await within(panel).findByRole("button", { name: "Move ₹5,000 into your Laptop goal" })).toBeInTheDocument();
+});
+
+test("'Not now' is remembered and the question goes away", async () => {
+  const user = userEvent.setup();
+  insightsBody = [RULE_INSIGHT];
+  aiBody = { status: "off", decided: false, available: true };
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Not now" }));
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Want insights written just for you?" })).not.toBeInTheDocument());
+  expect(aiSaves).toEqual([{ enabled: false }]);
+  expect(screen.getByText(RULE_INSIGHT.text)).toBeInTheDocument();
+  expect(screen.queryByText("Written by AI")).not.toBeInTheDocument();
+});
+
+test("if the choice can't be saved, the question stays and says so", async () => {
+  const user = userEvent.setup();
+  aiBody = { status: "off", decided: false, available: true };
+  failAiSave = true;
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Turn on AI insights" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't save your choice. Please try again.");
+  expect(screen.getByRole("button", { name: "Turn on AI insights" })).toBeEnabled();
+});
+
+test.each([
+  ["they already said no", { status: "off", decided: true, available: true }],
+  ["AI is not set up on the server", { status: "off", decided: false, available: false }],
+])("the question is not shown when %s", async (_name, body) => {
+  insightsBody = [RULE_INSIGHT];
+  aiBody = body;
+  render(<App />);
+  expect(await screen.findByText(RULE_INSIGHT.text)).toBeInTheDocument();
+  await waitFor(() => expect(aiCalls).toBeGreaterThan(0));
+  expect(screen.queryByRole("heading", { name: "Want insights written just for you?" })).not.toBeInTheDocument();
+});
+
+test("the Profile page has an AI switch that can be turned on and off", async () => {
+  const user = userEvent.setup();
+  aiSettings = { enabled: false, decided: true, available: true };
+  window.history.pushState({}, "", "/profile");
+  render(<App />);
+  const toggle = await screen.findByRole("switch", { name: "AI insights" });
+  expect(toggle).toHaveAttribute("aria-checked", "false");
+  expect(toggle).toHaveAccessibleDescription(/Your name, email and state are never sent/);
+
+  await user.click(toggle);
+  await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+  await user.click(toggle);
+  await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+  expect(aiSaves).toEqual([{ enabled: true }, { enabled: false }]);
+});
+
+test("the AI switch is hidden when AI is not set up, unless the person has it on", async () => {
+  window.history.pushState({}, "", "/profile");
+  const first = render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Your profile" });
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/ai/settings", expect.anything()));
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  first.unmount();
+
+  aiSettings = { enabled: true, decided: true, available: false };
+  render(<App />);
+  expect(await screen.findByRole("switch", { name: "AI insights" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByText(/AI isn't available right now/)).toBeInTheDocument();
 });
