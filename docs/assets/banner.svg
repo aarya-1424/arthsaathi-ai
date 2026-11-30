@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-label="ArthSaathi: your money, finally understood">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="0.55" stop-color="#151515"/>
+      <stop offset="1" stop-color="#2a160c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#ff6a2b" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="word" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff6a2b"/>
+      <stop offset="0.6" stop-color="#ff9a63"/>
+      <stop offset="1" stop-color="#ffc9a8"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6a2b" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="400" rx="28" fill="url(#glow)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+
+  <g font-family="'Plus Jakarta Sans','Segoe UI',Inter,Helvetica,Arial,sans-serif">
+    <!-- logo -->
+    <circle cx="86" cy="86" r="26" fill="#ff6a2b"/>
+    <text x="86" y="96" text-anchor="middle" font-size="28" font-weight="700" fill="#1a0d06" font-family="'Noto Sans Devanagari','Nirmala UI','Mangal',sans-serif">अ</text>
+    <text x="124" y="95" font-size="24" font-weight="700" fill="#f5f5f5">ArthSaathi</text>
+
+    <text x="62" y="152" font-size="13" font-weight="700" letter-spacing="3" fill="#ff9a63">AI PERSONAL FINANCE COMPANION · MADE FOR INDIA</text>
+    <text x="60" y="222" font-size="58" font-weight="700" fill="#f5f5f5">Your money,</text>
+    <text x="60" y="290" font-size="58" font-weight="700" fill="url(#word)">finally understood.</text>
+    <text x="62" y="334" font-size="18" fill="#a3a3a3">Track, budget, plan goals and get AI insights checked against your own numbers.</text>
+  </g>
+
+  <!-- product card -->
+  <g transform="translate(790 56)" font-family="'Plus Jakarta Sans','Segoe UI',Inter,Helvetica,Arial,sans-serif">
+    <rect width="350" height="262" rx="20" fill="#1c1c1c" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="22" y="36" font-size="12" fill="#a3a3a3">Left in November</text>
+    <text x="22" y="72" font-size="34" font-weight="700" fill="#f5f5f5">₹8,200</text>
+    <text x="22" y="94" font-size="12" fill="#4ade80">You kept 26.5% of what you received</text>
+    <path d="M22 196 C 70 170, 100 178, 140 166 S 210 150, 250 156 S 310 136, 328 132 L 328 226 L 22 226 Z" fill="url(#area)"/>
+    <path d="M22 196 C 70 170, 100 178, 140 166 S 210 150, 250 156 S 310 136, 328 132" fill="none" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M22 208 C 80 200, 120 206, 170 198 S 260 196, 328 186" fill="none" stroke="#e5e5e5" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="5 6"/>
+    <circle cx="328" cy="132" r="5" fill="#1c1c1c" stroke="#ff6a2b" stroke-width="3"/>
+    <rect x="22" y="236" width="150" height="8" rx="4" fill="#2a2a2a"/>
+    <rect x="22" y="236" width="68" height="8" rx="4" fill="#ff6a2b"/>
+    <text x="182" y="244" font-size="11" fill="#a3a3a3">Emergency fund · 45%</text>
+  </g>
+  <g transform="translate(950 344)" font-family="'Plus Jakarta Sans','Segoe UI',Inter,Helvetica,Arial,sans-serif">
+    <rect width="190" height="40" rx="20" fill="#262626" stroke="#ff6a2b" stroke-opacity="0.5"/>
+    <circle cx="22" cy="20" r="6" fill="#ff6a2b"/>
+    <text x="38" y="25" font-size="13" font-weight="600" fill="#f5f5f5">AI insight · checked</text>
+  </g>
+</svg>

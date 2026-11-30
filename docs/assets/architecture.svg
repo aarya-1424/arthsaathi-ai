@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="How ArthSaathi is built">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#737373"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="420" rx="24" fill="#151515"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="418.5" rx="23.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <g font-family="'Plus Jakarta Sans','Segoe UI',Inter,Helvetica,Arial,sans-serif">
+    <!-- browser -->
+    <g transform="translate(40 120)">
+      <rect width="300" height="180" rx="18" fill="#1c1c1c" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="22" y="34" font-size="12" font-weight="700" letter-spacing="2" fill="#a3a3a3">WEBSITE · VERCEL</text>
+      <text x="22" y="66" font-size="20" font-weight="700" fill="#f5f5f5">React + TypeScript</text>
+      <text x="22" y="94" font-size="14" fill="#a3a3a3">Vite · Tailwind CSS · React Router</text>
+      <text x="22" y="118" font-size="14" fill="#a3a3a3">Own SVG charts · mobile first</text>
+      <rect x="22" y="136" width="128" height="28" rx="14" fill="#262626"/>
+      <text x="86" y="155" text-anchor="middle" font-size="12" fill="#f5f5f5">/demo in browser</text>
+    </g>
+    <!-- api -->
+    <g transform="translate(450 70)">
+      <rect width="300" height="280" rx="18" fill="#2a160c" stroke="#ff6a2b" stroke-opacity="0.55"/>
+      <text x="22" y="34" font-size="12" font-weight="700" letter-spacing="2" fill="#ff9a63">API · RENDER</text>
+      <text x="22" y="66" font-size="20" font-weight="700" fill="#f5f5f5">Python + FastAPI</text>
+      <text x="22" y="96" font-size="14" fill="#d4d4d4">Verifies every login token</text>
+      <text x="22" y="120" font-size="14" fill="#d4d4d4">Money, budget and goal maths</text>
+      <text x="22" y="144" font-size="14" fill="#d4d4d4">Rule-based insights</text>
+      <text x="22" y="168" font-size="14" fill="#d4d4d4">Facts for the AI, built in code</text>
+      <text x="22" y="192" font-size="14" fill="#d4d4d4">Checks every AI sentence</text>
+      <rect x="22" y="214" width="256" height="44" rx="12" fill="#1c1c1c"/>
+      <text x="150" y="241" text-anchor="middle" font-size="13" fill="#f5f5f5">369 backend tests · pytest</text>
+    </g>
+    <!-- supabase -->
+    <g transform="translate(860 50)">
+      <rect width="300" height="150" rx="18" fill="#1c1c1c" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="22" y="34" font-size="12" font-weight="700" letter-spacing="2" fill="#a3a3a3">SUPABASE · MUMBAI</text>
+      <text x="22" y="66" font-size="20" font-weight="700" fill="#f5f5f5">Postgres + Auth</text>
+      <text x="22" y="94" font-size="14" fill="#a3a3a3">Row-level security on every table</text>
+      <text x="22" y="118" font-size="14" fill="#a3a3a3">Queried with the user's own token</text>
+    </g>
+    <!-- groq -->
+    <g transform="translate(860 230)">
+      <rect width="300" height="140" rx="18" fill="#1c1c1c" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="22" y="34" font-size="12" font-weight="700" letter-spacing="2" fill="#a3a3a3">GROQ · OPTIONAL</text>
+      <text x="22" y="66" font-size="20" font-weight="700" fill="#f5f5f5">AI insights</text>
+      <text x="22" y="94" font-size="14" fill="#a3a3a3">Strict JSON, opt-in only</text>
+      <text x="22" y="118" font-size="14" fill="#a3a3a3">No name, email or state sent</text>
+    </g>
+    <!-- arrows -->
+    <path d="M340 210 L446 210" stroke="#737373" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <text x="352" y="198" font-size="12" fill="#a3a3a3">HTTPS + JWT</text>
+    <path d="M750 150 L856 128" stroke="#737373" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M750 270 L856 296" stroke="#737373" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M190 120 C 190 30, 900 20, 960 48" stroke="#737373" stroke-width="1.5" stroke-dasharray="5 6" fill="none" marker-end="url(#arrow)"/>
+    <text x="420" y="36" font-size="12" fill="#a3a3a3">Sign-in (email and password)</text>
+  </g>
+</svg>

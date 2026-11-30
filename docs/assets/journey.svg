@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-label="The ArthSaathi journey in seven steps">
+  <rect width="1200" height="250" rx="24" fill="#151515"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="248.5" rx="23.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <g font-family="'Plus Jakarta Sans','Segoe UI',Inter,Helvetica,Arial,sans-serif">
+    <!-- row 1 -->
+    <g transform="translate(40 34)">
+      <rect width="250" height="76" rx="16" fill="#2a160c" stroke="#ff6a2b" stroke-opacity="0.45"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#ff9a63">01</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#f5f5f5">Tell us about you</text>
+    </g>
+    <text x="305" y="80" font-size="22" fill="#525252">›</text>
+    <g transform="translate(325 34)">
+      <rect width="250" height="76" rx="16" fill="#2a160c" stroke="#ff6a2b" stroke-opacity="0.45"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#ff9a63">02</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#f5f5f5">Record money in and out</text>
+    </g>
+    <text x="590" y="80" font-size="22" fill="#525252">›</text>
+    <g transform="translate(610 34)">
+      <rect width="250" height="76" rx="16" fill="#2a160c" stroke="#ff6a2b" stroke-opacity="0.45"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#ff9a63">03</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#f5f5f5">Set monthly budgets</text>
+    </g>
+    <text x="875" y="80" font-size="22" fill="#525252">›</text>
+    <g transform="translate(895 34)">
+      <rect width="265" height="76" rx="16" fill="#2a160c" stroke="#ff6a2b" stroke-opacity="0.45"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#ff9a63">04</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#f5f5f5">Plan savings goals</text>
+    </g>
+    <!-- row 2 -->
+    <g transform="translate(40 140)">
+      <rect width="350" height="76" rx="16" fill="#ff6a2b"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#4a1a05">05</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#1a0d06">Dashboard: charts and insights</text>
+    </g>
+    <text x="405" y="186" font-size="22" fill="#525252">›</text>
+    <g transform="translate(425 140)">
+      <rect width="350" height="76" rx="16" fill="#ff6a2b"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#4a1a05">06</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#1a0d06">AI insights, checked (opt-in)</text>
+    </g>
+    <text x="790" y="186" font-size="22" fill="#525252">›</text>
+    <g transform="translate(810 140)">
+      <rect width="350" height="76" rx="16" fill="#f5f5f5"/>
+      <text x="20" y="28" font-size="12" font-weight="700" fill="#9a3a10">07</text>
+      <text x="20" y="54" font-size="17" font-weight="700" fill="#141414">Act on next steps, see progress</text>
+    </g>
+  </g>
+</svg>
