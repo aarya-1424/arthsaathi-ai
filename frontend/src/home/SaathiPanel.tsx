@@ -3,13 +3,20 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { currentMonth } from "../money/types";
 import { Card, Skeleton } from "../ui/components";
+import { aiReady, useAiInsights } from "./aiInsights";
 import { fetchDashboard, type DashboardAction } from "./dashboard";
 
-/** The companion panel: up to three next steps, chosen on the server from the user's own data. */
+/**
+ * The companion panel: up to three next steps, chosen on the server from the user's own data.
+ * With AI turned on, the AI-written steps (already checked by the server) replace them when they arrive.
+ */
 export function SaathiPanel() {
   const navigate = useNavigate();
-  const [actions, setActions] = useState<DashboardAction[] | null>(null);
+  const [ruleActions, setActions] = useState<DashboardAction[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const ai = useAiInsights(currentMonth());
+  const fromAi = aiReady(ai) && ai.actions.length > 0;
+  const actions = fromAi ? ai.actions : ruleActions;
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +60,9 @@ export function SaathiPanel() {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">Based on what you've recorded, your goals and your profile.</p>
+      <p className="text-xs text-muted">
+        {fromAi ? "Suggested by AI from your own numbers, and checked by ArthSaathi." : "Based on what you've recorded, your goals and your profile."}
+      </p>
     </Card>
   );
 }

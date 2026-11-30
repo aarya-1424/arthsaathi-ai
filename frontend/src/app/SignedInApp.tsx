@@ -8,6 +8,7 @@ import { SaathiPanel } from "../home/SaathiPanel";
 import { api, ApiError } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { MoneyPage } from "../money/MoneyPage";
+import { AiSettingsCard } from "../profile/AiSettingsCard";
 import { ProfileWizard } from "../profile/ProfileWizard";
 import { AGE_RANGES, GOALS, INCOME_SOURCES, KNOWLEDGE_LEVELS, OCCUPATIONS, rupees, type Profile } from "../profile/types";
 import { AppShell } from "../ui/AppShell";
@@ -72,6 +73,7 @@ function ProfilePage({ profile, onEdit }: { profile: Profile; onEdit: () => void
           </div>
         )}
       </Card>
+      <AiSettingsCard />
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Edit my profile</Button>
         <Button variant="ghost" onClick={() => supabase.auth.signOut()}><LogOut size={16} aria-hidden="true" />Sign out</Button>

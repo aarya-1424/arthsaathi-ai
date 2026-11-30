@@ -141,6 +141,49 @@ function sampleDashboard(month: string) {
   };
 }
 
+// The preview starts with AI off and not yet asked, so the opt-in card can be seen. Nothing here calls a real AI.
+let aiEnabled = false;
+let aiDecided = false;
+
+/** SAMPLE "AI" sentences for the preview only, built from the sample numbers. The real ones are written by the AI and checked on the server. */
+function sampleAiDashboard(month: string) {
+  if (!aiEnabled) return { status: "off", decided: aiDecided, available: true };
+  const s = summary(month);
+  const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  const name = (c: string) => `${c[0].toUpperCase()}${c.slice(1)}`;
+  const insights: { id: string; tone: string; text: string; basis: string }[] = [];
+  const over = s.budgets.find((b) => b.status === "over");
+  const near = s.budgets.find((b) => b.status === "near" && b.remaining > 0);
+  if (over) {
+    insights.push({
+      id: "ai-1", tone: "warn",
+      text: `${name(over.category)} is ${money(-over.remaining)} over its ${money(over.limit)} budget${near ? `, and ${name(near.category)} has only ${money(near.remaining)} left` : ""}. With ${PROFILE.financial.dependents} people depending on you, slowing down here keeps the rest of your month comfortable.`,
+      basis: "Your budgets, the spending you recorded and your profile.",
+    });
+  }
+  const active = goals.map(withProgress).filter((g) => !g.completed);
+  const top = active[0];
+  if (top && s.remaining > 0) {
+    insights.push({
+      id: "ai-2", tone: "good",
+      text: `You've kept ${money(s.remaining)} so far, which is more than the ${money(top.monthly_contribution ?? 0)} you plan to put into "${top.name}" each month. You're in a good place to keep that promise to yourself.`,
+      basis: "Your entries for this month and your goal plan.",
+    });
+  }
+  if (top && top.estimated_completion) {
+    insights.push({
+      id: "ai-3", tone: "info",
+      text: `"${top.name}" is ${top.progress_percent}% done. Since it is your most important goal, try to save for it before any extra shopping.`,
+      basis: "Your goal progress and priorities.",
+    });
+  }
+  const actions = [
+    ...(over ? [{ id: "ai-step-1", text: `Review your ${name(over.category)} spending`, to: "/money", add: false }] : []),
+    ...(top ? [{ id: "ai-step-2", text: `Add this month's saving to "${top.name}"`, to: "/goals", add: false }] : []),
+  ];
+  return insights.length ? { status: "ready", insights, actions, generated_at: null } : { status: "empty" };
+}
+
 const reply = (body: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 export function installSampleApi() {
@@ -163,6 +206,14 @@ export function installSampleApi() {
       return reply(PROFILE);
     }
     if (u.pathname === "/api/dashboard") return reply(sampleDashboard(month));
+    if (u.pathname === "/api/dashboard/ai") return reply(sampleAiDashboard(month));
+    if (u.pathname === "/api/ai/settings") {
+      if (method === "PUT") {
+        aiEnabled = body.enabled === true;
+        aiDecided = true;
+      }
+      return reply({ enabled: aiEnabled, decided: aiDecided, available: true });
+    }
     if (u.pathname === "/api/money/summary") return reply(summary(month));
     if (u.pathname === "/api/money/trend") {
       const end = u.searchParams.get("end") ?? currentMonth();
