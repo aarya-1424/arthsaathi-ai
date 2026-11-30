@@ -11,6 +11,9 @@ import { MoneyPage } from "../money/MoneyPage";
 import { AiSettingsCard } from "../profile/AiSettingsCard";
 import { ProfileWizard } from "../profile/ProfileWizard";
 import { AGE_RANGES, GOALS, INCOME_SOURCES, KNOWLEDGE_LEVELS, OCCUPATIONS, rupees, type Profile } from "../profile/types";
+import { useDemo } from "../demo/demoContext";
+import { DemoBanner } from "../demo/DemoBanner";
+import { PageLink } from "../demo/PageLink";
 import { AppShell } from "../ui/AppShell";
 import { Button, Card } from "../ui/components";
 import { LogoMark } from "../ui/Logo";
@@ -32,8 +35,16 @@ function label(list: { value: string; label: string }[], value: string | null): 
   return value ? list.find((o) => o.value === value)?.label ?? value : null;
 }
 
+/** Signs out. In the demo, "signing out" means leaving the demo. */
+function useSignOut() {
+  const demo = useDemo();
+  return () => (demo ? demo.exit() : void supabase.auth.signOut());
+}
+
 function ProfilePage({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
   const { session } = useAuth();
+  const signOut = useSignOut();
+  const demo = useDemo();
   const f = profile.financial!;
   const rows: [string, string | null][] = [
     ["Name", profile.display_name],
@@ -76,12 +87,12 @@ function ProfilePage({ profile, onEdit }: { profile: Profile; onEdit: () => void
       <AiSettingsCard />
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Edit my profile</Button>
-        <Button variant="ghost" onClick={() => supabase.auth.signOut()}><LogOut size={16} aria-hidden="true" />Sign out</Button>
+        <Button variant="ghost" onClick={signOut}><LogOut size={16} aria-hidden="true" />{demo ? "Leave demo" : "Sign out"}</Button>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <Link to="/privacy" className="underline-offset-4 hover:text-text hover:underline">Privacy</Link>
-        <Link to="/terms" className="underline-offset-4 hover:text-text hover:underline">Terms</Link>
-        <Link to="/disclaimer" className="underline-offset-4 hover:text-text hover:underline">Disclaimer</Link>
+        <PageLink to="/privacy" className="underline-offset-4 hover:text-text hover:underline">Privacy</PageLink>
+        <PageLink to="/terms" className="underline-offset-4 hover:text-text hover:underline">Terms</PageLink>
+        <PageLink to="/disclaimer" className="underline-offset-4 hover:text-text hover:underline">Disclaimer</PageLink>
       </p>
     </div>
   );
@@ -104,6 +115,8 @@ function SlowHint() {
 
 function AccountBox({ name }: { name: string | null }) {
   const { session } = useAuth();
+  const signOut = useSignOut();
+  const demo = useDemo();
   const display = name || session?.user.email?.split("@")[0] || "You";
   return (
     <div className="flex items-center gap-3">
@@ -116,7 +129,7 @@ function AccountBox({ name }: { name: string | null }) {
           <span className="block truncate text-xs text-muted">{session?.user.email}</span>
         </span>
       </Link>
-      <button type="button" aria-label="Sign out" onClick={() => supabase.auth.signOut()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-850 hover:text-danger">
+      <button type="button" aria-label={demo ? "Leave demo" : "Sign out"} onClick={signOut} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-850 hover:text-danger">
         <LogOut size={18} aria-hidden="true" />
       </button>
     </div>
@@ -128,6 +141,7 @@ export default function SignedInApp() {
   const [error, setError] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
+  const demo = useDemo();
 
   const load = useCallback(() => {
     setError("");
@@ -183,6 +197,7 @@ export default function SignedInApp() {
       action={{ label: "Add entry", icon: Plus, onClick: () => navigate("/money", { state: { add: true } }) }}
       side={showSaathi ? <SaathiPanel key={location.key} /> : undefined}
       account={<AccountBox name={profile.display_name} />}
+      banner={demo ? <DemoBanner /> : undefined}
     >
       <Routes>
         <Route path="/" element={<HomePage profile={profile} />} />

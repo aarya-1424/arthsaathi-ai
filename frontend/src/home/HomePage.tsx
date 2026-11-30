@@ -8,6 +8,7 @@ import { currentMonth, monthLabel, shortMonth } from "../money/types";
 import { rupees, type Profile } from "../profile/types";
 import { AreaChart } from "../ui/charts";
 import { Button, Card, cn, CountUpRupees, Progress, Skeleton } from "../ui/components";
+import { useDemo } from "../demo/demoContext";
 import { aiReady, useAiInsights } from "./aiInsights";
 import { AiOptIn } from "./AiOptIn";
 import { fetchDashboard, type Dashboard } from "./dashboard";
@@ -33,6 +34,7 @@ export function HomePage(props: { profile: Profile }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const ai = useAiInsights(month);
+  const demo = useDemo();
 
   const load = useCallback(() => {
     setError("");
@@ -171,7 +173,9 @@ export function HomePage(props: { profile: Profile }) {
             </ul>
             {fromAi && (
               <p className="border-t border-line pt-3 text-xs text-muted">
-                AI chose and worded these from your own numbers. ArthSaathi checked every amount against your records. This is not financial advice.
+                {demo
+                  ? "In the demo these are sample AI insights. In your own account, AI writes them from your numbers and ArthSaathi checks every amount. This is not financial advice."
+                  : "AI chose and worded these from your own numbers. ArthSaathi checked every amount against your records. This is not financial advice."}
               </p>
             )}
           </Card>

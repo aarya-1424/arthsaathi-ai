@@ -76,3 +76,19 @@ test("no fake numbers: no customer counts, ratings or reviews", () => {
   expect(text).not.toMatch(/\d+\s*(k|K|M|lakh|crore)?\+\s*(users|customers|downloads)/);
   expect(text).not.toMatch(/rating|reviews|testimonial|trusted by/i);
 });
+
+test("the hero offers both choices: create an account, or try the demo without one", () => {
+  render(<MemoryRouter><Landing /></MemoryRouter>);
+  const hero = screen.getByRole("region", { name: /finally understood/ });
+  expect(within(hero).getByRole("button", { name: /Get started/ })).toBeInTheDocument();
+  expect(within(hero).getByRole("link", { name: /Try the demo/ })).toHaveAttribute("href", "/demo");
+  expect(within(hero).getByText(/The demo needs no account/)).toBeInTheDocument();
+  expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "/demo");
+});
+
+test("coming back from the demo with ?signup=1 opens the sign-up form", () => {
+  window.history.replaceState(null, "", "/?signup=1");
+  render(<MemoryRouter><Landing /></MemoryRouter>);
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(window.location.search).toBe(""); // tidied away so a refresh doesn't reopen it
+});

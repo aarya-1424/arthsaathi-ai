@@ -1,5 +1,5 @@
 import {
-  ArrowRight, FileText, Landmark, Languages, Lock, PieChart, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, Wallet,
+  ArrowRight, FileText, PlayCircle, Landmark, Languages, Lock, PieChart, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, Wallet,
 } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { AuthSheet } from "../auth/AuthScreen";
@@ -16,8 +16,20 @@ type SheetMode = "signin" | "signup" | null;
  * Public landing page: floating bar at the top, a hero that shows the real product, honest content.
  * No fake numbers, customer counts, testimonials or badges. Product pictures use sample numbers and say so.
  */
+/** Leaving the demo with "Create my account" lands here with ?signup=1, so the sign-up form opens straight away. */
+function initialSheet(): SheetMode {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("signup") === "1") {
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    return "signup";
+  }
+  return null;
+}
+
+const DEMO_HREF = "/demo";
+
 export function Landing() {
-  const [sheet, setSheet] = useState<SheetMode>(null);
+  const [sheet, setSheet] = useState<SheetMode>(initialSheet);
 
   return (
     <div className="theme-dark relative isolate min-h-dvh overflow-x-clip">
@@ -50,6 +62,7 @@ function TopBar({ onSignIn, onStart }: { onSignIn: () => void; onStart: () => vo
         <a href="#features" className={link}>Features</a>
         <a href="#how" className={link}>How it works</a>
         <a href="#trust" className={link}>Trust</a>
+        <a href={DEMO_HREF} className={link}>Demo</a>
       </div>
       <div className="flex items-center gap-1">
         <Button variant="ghost" onClick={onSignIn} className="px-3 sm:px-4">Sign in</Button>
@@ -80,11 +93,11 @@ function Hero({ onStart }: { onStart: () => void }) {
         <Button variant="primary" onClick={onStart} className="min-h-12 px-7 text-base">
           Get started <ArrowRight size={18} aria-hidden="true" />
         </Button>
-        <a href="#how" className="inline-flex min-h-12 items-center rounded-full border border-line px-6 text-sm font-semibold text-text transition hover:border-line-strong hover:bg-ink-850">
-          See how it works
+        <a href={DEMO_HREF} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-6 text-sm font-semibold text-text transition hover:border-line-strong hover:bg-ink-850">
+          <PlayCircle size={18} aria-hidden="true" className="text-accent" />Try the demo
         </a>
       </div>
-      <p className="mt-4 text-sm text-muted">Free to use. No bank login needed.</p>
+      <p className="mt-4 text-sm text-muted">Free to use. No bank login needed. The demo needs no account.</p>
       <ProductPreview />
     </section>
   );
@@ -427,9 +440,14 @@ function Closing({ onStart }: { onStart: () => void }) {
         <h2 id="begin-title" className="relative max-w-2xl text-3xl font-semibold sm:text-5xl">
           Start understanding your money today
         </h2>
-        <Button variant="primary" onClick={onStart} className="relative min-h-12 px-7 text-base">
-          Get started <ArrowRight size={18} aria-hidden="true" />
-        </Button>
+        <div className="relative flex flex-wrap justify-center gap-3">
+          <Button variant="primary" onClick={onStart} className="min-h-12 px-7 text-base">
+            Get started <ArrowRight size={18} aria-hidden="true" />
+          </Button>
+          <a href={DEMO_HREF} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-6 text-sm font-semibold text-text transition hover:border-line-strong hover:bg-ink-850">
+            <PlayCircle size={18} aria-hidden="true" className="text-accent" />Try the demo
+          </a>
+        </div>
         <p className="relative text-sm text-muted">Free to use. No bank login needed.</p>
       </Card>
     </section>

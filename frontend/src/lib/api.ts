@@ -16,10 +16,25 @@ export class ApiError extends Error {
   }
 }
 
+type Handler = (path: string, init: { method: string; body?: unknown }) => Promise<Response>;
+let override: Handler | null = null;
+
+/**
+ * The demo answers every call itself, in the browser, from sample data. While it is set,
+ * nothing is sent to our server and no login is used.
+ */
+export function setApiOverride(handler: Handler | null) {
+  override = handler;
+}
+
 /** Calls our own server with the user's login token. Turns every failure into a friendly ApiError. */
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-  const { data } = await supabase.auth.getSession();
   let res: Response;
+  if (override) {
+    res = await override(`/api${path}`, { method: options.method ?? "GET", body: options.body });
+    return handle<T>(res);
+  }
+  const { data } = await supabase.auth.getSession();
   try {
     res = await fetch(`${API_BASE}/api${path}`, {
       method: options.method ?? "GET",
@@ -32,6 +47,10 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   } catch {
     throw new ApiError(0, "Could not reach ArthSaathi. Please check your internet and try again.");
   }
+  return handle<T>(res);
+}
+
+async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = "Something went wrong. Please try again.";
     let fields: string[] = [];

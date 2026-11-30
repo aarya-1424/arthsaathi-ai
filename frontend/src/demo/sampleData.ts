@@ -1,0 +1,286 @@
+/**
+ * SAMPLE data for the public demo (/demo) and the developer preview (/#/design).
+ * A pretend person, "Rahul", with six months of entries, budgets, goals and a full profile, so every
+ * feature has something to show. It all lives in the browser: nothing is sent to our server or saved.
+ *
+ * The small calculations here are rough copies of the server's rules, ONLY so the demo looks real.
+ * The real maths lives on the server and is tested there.
+ */
+import { currentMonth, shiftMonth } from "../money/types";
+
+type Row = { id: string; kind: "income" | "expense"; amount: number; occurred_on: string; category: string; description: string | null; notes: string | null; created_at: string };
+type SampleGoal = { id: string; name: string; target_amount: number; saved_amount: number; target_date: string | null; monthly_contribution: number | null; priority: string; notes: string | null; created_at: string };
+
+const PROFILE = {
+  display_name: "Rahul",
+  onboarding_complete: true,
+  financial: {
+    occupation: "salaried", age_range: "25_34", state: "Maharashtra", monthly_income: 32000, income_source: "salary",
+    monthly_expenses: 24000, monthly_savings: 4000, monthly_emi: 2500, dependents: 2, emergency_fund: 45000,
+    goals: ["emergency_fund", "save_money", "buy_gadget", "family_expense"], other_goal: null, knowledge_level: "beginner",
+  },
+};
+
+let profile = structuredClone(PROFILE);
+let rows: Row[] = [];
+let budgets: Record<string, { category: string; amount: number }[]> = {};
+let goals: SampleGoal[] = [];
+let aiEnabled = false;
+let aiDecided = false;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Fills the sample world. aiOn: start with AI insights already turned on (the demo) or not yet asked (the preview). */
+export function startSampleData(options: { aiOn: boolean }) {
+  const now = currentMonth();
+  const today = new Date().getDate();
+  // [day, category, amount, description] for each month, oldest first.
+  const plan: [number, string, number, string][][] = [
+    [[3, "rent", 9000, "Room rent"], [5, "emi", 2500, "Bike loan EMI"], [8, "groceries", 2600, "Monthly groceries"], [12, "food", 2100, "Lunch at office"], [15, "transport", 1400, "Metro card"], [18, "family", 5000, "Sent home"], [24, "utilities", 900, "Phone and internet"]],
+    [[3, "rent", 9000, "Room rent"], [5, "emi", 2500, "Bike loan EMI"], [8, "groceries", 2400, "Monthly groceries"], [12, "food", 2300, "Lunch at office"], [16, "shopping", 2600, "Clothes"], [18, "family", 5000, "Sent home"], [24, "utilities", 900, "Phone and internet"]],
+    [[3, "rent", 9000, "Room rent"], [5, "emi", 2500, "Bike loan EMI"], [8, "groceries", 2700, "Monthly groceries"], [11, "medical", 1800, "Doctor visit"], [14, "food", 2400, "Lunch at office"], [18, "family", 5000, "Sent home"], [24, "utilities", 900, "Phone and internet"]],
+    [[3, "rent", 9000, "Room rent"], [5, "emi", 2500, "Bike loan EMI"], [8, "groceries", 2500, "Monthly groceries"], [12, "food", 1900, "Lunch at office"], [17, "entertainment", 1500, "Movie with friends"], [18, "family", 5000, "Sent home"], [24, "utilities", 900, "Phone and internet"]],
+    [[3, "rent", 9000, "Room rent"], [5, "emi", 2500, "Bike loan EMI"], [8, "groceries", 2600, "Monthly groceries"], [12, "food", 2200, "Lunch at office"], [15, "transport", 1600, "Metro card"], [18, "family", 5000, "Sent home"], [22, "education", 1200, "Online design course"], [24, "utilities", 900, "Phone and internet"]],
+    [[2, "rent", 9000, "Room rent"], [3, "emi", 2500, "Bike loan EMI"], [4, "groceries", 2800, "Monthly groceries"], [6, "food", 3400, "Lunch and dinners out"], [7, "transport", 1500, "Metro card"], [9, "shopping", 3800, "Shoes for Diwali"], [10, "family", 5000, "Sent home"], [12, "utilities", 900, "Phone and internet"], [14, "entertainment", 700, "Cricket match tickets"]],
+  ];
+  const freelance = [0, 4500, 0, 2500, 6000, 3000]; // some months have a weekend project
+  rows = [];
+  let n = 0;
+  plan.forEach((spends, i) => {
+    const offset = i - 5;
+    const m = shiftMonth(now, offset);
+    const happened = (day: number) => offset < 0 || day <= today; // this month: only days that have passed
+    rows.push({ id: `s${n++}`, kind: "income", amount: 32000, occurred_on: `${m}-01`, category: "salary", description: "Salary", notes: null, created_at: "" });
+    const freelanceDay = offset < 0 ? 20 : 5;
+    if (freelance[i] && happened(freelanceDay)) {
+      rows.push({ id: `s${n++}`, kind: "income", amount: freelance[i], occurred_on: `${m}-${pad(freelanceDay)}`, category: "freelance", description: "Weekend design project", notes: null, created_at: "" });
+    }
+    for (const [day, category, amount, description] of spends) {
+      if (happened(day)) rows.push({ id: `s${n++}`, kind: "expense", amount, occurred_on: `${m}-${pad(day)}`, category, description, notes: null, created_at: "" });
+    }
+  });
+  goals = [
+    { id: "g1", name: "Emergency fund", target_amount: 100000, saved_amount: 45000, target_date: `${shiftMonth(now, 12)}-28`, monthly_contribution: 5000, priority: "high", notes: "Six months of expenses, slowly", created_at: "1" },
+    { id: "g2", name: "Laptop for design work", target_amount: 60000, saved_amount: 15000, target_date: `${shiftMonth(now, 6)}-28`, monthly_contribution: 5000, priority: "medium", notes: "For freelance projects", created_at: "2" },
+    { id: "g3", name: "Sister's college fees", target_amount: 40000, saved_amount: 8000, target_date: `${shiftMonth(now, 8)}-15`, monthly_contribution: 4000, priority: "high", notes: null, created_at: "3" },
+    { id: "g4", name: "Trip home for Diwali", target_amount: 12000, saved_amount: 12000, target_date: null, monthly_contribution: null, priority: "low", notes: null, created_at: "4" },
+  ];
+  budgets = {
+    [now]: [
+      { category: "rent", amount: 9000 }, { category: "groceries", amount: 3000 }, { category: "food", amount: 3000 },
+      { category: "transport", amount: 2000 }, { category: "shopping", amount: 3000 }, { category: "entertainment", amount: 1500 },
+    ],
+  };
+  profile = structuredClone(PROFILE);
+  aiEnabled = options.aiOn;
+  aiDecided = options.aiOn;
+}
+
+function withProgress(g: SampleGoal) {
+  const now = new Date();
+  const remaining = Math.max(0, g.target_amount - g.saved_amount);
+  const completed = remaining === 0;
+  let months_left: number | null = null;
+  let overdue = false;
+  if (g.target_date && !completed) {
+    const [y, m, d] = g.target_date.split("-").map(Number);
+    if (new Date(y, m - 1, d + 1) <= now) overdue = true;
+    else months_left = Math.max(1, (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()));
+  }
+  const months_needed = g.monthly_contribution && !completed ? Math.ceil(remaining / g.monthly_contribution) : null;
+  return {
+    ...g, remaining, completed, overdue, months_left,
+    progress_percent: Math.round((Math.min(g.saved_amount, g.target_amount) * 1000) / g.target_amount) / 10,
+    suggested_monthly: months_left ? Math.ceil(remaining / months_left) : null,
+    months_needed,
+    estimated_completion: months_needed ? shiftMonth(currentMonth(), months_needed) : null,
+    on_track: months_needed === null ? null : months_left !== null ? months_needed <= months_left : overdue ? false : null,
+  };
+}
+
+function status(limit: number, spent: number) {
+  return spent > limit ? "over" : spent * 100 >= limit * 80 ? "near" : "ok";
+}
+const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part * 1000) / whole) / 10 : null);
+const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const LABELS: Record<string, string> = { groceries: "Groceries", food: "Food", rent: "Rent", transport: "Transport", shopping: "Shopping", entertainment: "Entertainment", family: "Family", emi: "Loan EMIs", utilities: "Bills and utilities", medical: "Medical", education: "Education" };
+const label = (c: string) => LABELS[c] ?? `${c[0].toUpperCase()}${c.slice(1)}`;
+const monthName = (m: string) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString("en-IN", { month: "long" });
+
+function summary(month: string) {
+  const mine = rows.filter((r) => r.occurred_on.startsWith(month));
+  const prev = rows.filter((r) => r.occurred_on.startsWith(shiftMonth(month, -1)));
+  const income = mine.filter((r) => r.kind === "income").reduce((s, r) => s + r.amount, 0);
+  const spent = mine.filter((r) => r.kind === "expense").reduce((s, r) => s + r.amount, 0);
+  const byCat: Record<string, number> = {};
+  mine.filter((r) => r.kind === "expense").forEach((r) => (byCat[r.category] = (byCat[r.category] ?? 0) + r.amount));
+  const limits = budgets[month] ?? [];
+  const b = limits.map((l) => ({ category: l.category, limit: l.amount, spent: byCat[l.category] ?? 0, remaining: l.amount - (byCat[l.category] ?? 0), used_percent: pct(byCat[l.category] ?? 0, l.amount) ?? 0, status: status(l.amount, byCat[l.category] ?? 0) }));
+  const prevIncome = prev.filter((r) => r.kind === "income").reduce((s, r) => s + r.amount, 0);
+  const prevSpent = prev.filter((r) => r.kind === "expense").reduce((s, r) => s + r.amount, 0);
+  return {
+    month, total_income: income, total_expenses: spent, remaining: income - spent, savings_rate_percent: pct(income - spent, income),
+    entry_count: mine.length,
+    categories: Object.entries(byCat).sort((x, y) => y[1] - x[1]).map(([category, s]) => ({ category, spent: s, share_percent: pct(s, spent) ?? 0 })),
+    budgets: b, budget_total: b.reduce((s, x) => s + x.limit, 0), budget_spent: b.reduce((s, x) => s + x.spent, 0),
+    budget_remaining: b.reduce((s, x) => s + x.remaining, 0),
+    comparison: prev.length ? { previous_income: prevIncome, previous_expenses: prevSpent, expense_change: spent - prevSpent } : null,
+  };
+}
+
+function trend(end: string, count: number) {
+  return Array.from({ length: count }, (_, i) => shiftMonth(end, i - count + 1)).map((m) => {
+    const s = summary(m);
+    return { month: m, income: s.total_income, expenses: s.total_expenses, remaining: s.remaining };
+  });
+}
+
+function sampleDashboard(month: string) {
+  const s = summary(month);
+  const all = goals.map(withProgress);
+  const order = { high: 0, medium: 1, low: 2 } as Record<string, number>;
+  const active = all.filter((g) => !g.completed).sort((a, b) => order[a.priority] - order[b.priority]);
+  const f = profile.financial;
+  const insights: { id: string; tone: string; text: string; basis: string }[] = [];
+  const name = monthName(month);
+  for (const b of s.budgets.filter((x) => x.status === "over").slice(0, 2)) {
+    insights.push({ id: `over-${b.category}`, tone: "warn", text: `${label(b.category)} is ${money(-b.remaining)} over its ${money(b.limit)} budget.`, basis: `Your ${name} budget and the spending you recorded.` });
+  }
+  if (s.total_income > 0 && s.remaining > 0) {
+    insights.push({ id: "kept", tone: "good", text: `You've kept ${money(s.remaining)} of the ${money(s.total_income)} you received in ${name} (${s.savings_rate_percent}%).`, basis: "Money received minus money spent, from your recorded entries." });
+  }
+  if (s.categories[0]) {
+    const top = s.categories[0];
+    insights.push({ id: "top-category", tone: "info", text: `${label(top.category)} is your biggest expense in ${name}: ${money(top.spent)} (${top.share_percent}% of your spending).`, basis: `Based on the entries you recorded for ${name}.` });
+  }
+  if (f.emergency_fund && f.monthly_expenses) {
+    const months = Math.round((f.emergency_fund / f.monthly_expenses) * 10) / 10;
+    insights.push({ id: "emergency-cover", tone: "info", text: `Your emergency savings of ${money(f.emergency_fund)} would cover about ${months} months of your usual expenses.`, basis: `Uses the ${money(f.monthly_expenses)} monthly expenses from your profile.` });
+  }
+  const actions = [];
+  if (s.entry_count === 0) actions.push({ id: "first-entry", text: `Add what you received and spent in ${name}`, to: "/money", add: true });
+  const over = s.budgets.find((x) => x.status === "over");
+  if (over) actions.push({ id: "review", text: `Review your ${label(over.category)} spending`, to: "/money", add: false });
+  if (all.length === 0) actions.push({ id: "first-goal", text: "Create your first savings goal", to: "/goals", add: false });
+  if (actions.length === 0) actions.push({ id: "profile", text: "Keep your profile up to date", to: "/profile", add: false });
+  return {
+    month, summary: s, trend: trend(month, 6),
+    goals: { active: active.slice(0, 3), active_count: active.length, reached_count: all.length - active.length },
+    profile: { monthly_income: f.monthly_income, monthly_expenses: f.monthly_expenses, monthly_savings: f.monthly_savings, monthly_emi: f.monthly_emi, emergency_fund: f.emergency_fund },
+    insights: insights.slice(0, 4),
+    actions: actions.slice(0, 3),
+  };
+}
+
+/** Sample "AI" insights, built from the sample numbers, so the demo can show what the AI feature looks like. No real AI is called. */
+function sampleAiDashboard(month: string) {
+  if (!aiEnabled) return { status: "off", decided: aiDecided, available: true };
+  const s = summary(month);
+  const f = profile.financial;
+  const insights: { id: string; tone: string; text: string; basis: string }[] = [];
+  const over = s.budgets.filter((b) => b.status === "over");
+  if (over.length) {
+    const names = over.map((b) => `${label(b.category)} (${money(-b.remaining)} over)`).join(" and ");
+    insights.push({
+      id: "ai-1", tone: "warn",
+      text: `${names} went past budget this month. With ${f.dependents} people at home counting on the ${money(5000)} you send, keeping these in check protects that promise.`,
+      basis: "Your budgets, the spending you recorded and your profile.",
+    });
+  }
+  const active = goals.map(withProgress).filter((g) => !g.completed);
+  const sister = active.find((g) => g.id === "g3");
+  if (sister && s.remaining > 0) {
+    insights.push({
+      id: "ai-2", tone: "good",
+      text: `You've kept ${money(s.remaining)} so far this month. That already covers the ${money(sister.monthly_contribution ?? 0)} you plan for "${sister.name}", your most important goal.`,
+      basis: "Your entries for this month and your goal plan.",
+    });
+  }
+  const fund = active.find((g) => g.id === "g1");
+  if (fund) {
+    insights.push({
+      id: "ai-3", tone: "info",
+      text: `Your emergency savings of ${money(f.emergency_fund ?? 0)} cover under 2 months of expenses. Many people aim for 3 to 6 months, so "${fund.name}" deserves its ${money(fund.monthly_contribution ?? 0)} every month.`,
+      basis: "Your profile and your emergency fund goal.",
+    });
+  }
+  const actions = [
+    ...(over[0] ? [{ id: "ai-step-1", text: `Review this month's ${label(over[0].category)} spending`, to: "/money", add: false }] : []),
+    ...(sister ? [{ id: "ai-step-2", text: `Add this month's saving to "${sister.name}"`, to: "/goals", add: false }] : []),
+    { id: "ai-step-3", text: "Record today's spending before you forget", to: "/money", add: true },
+  ];
+  return insights.length ? { status: "ready", insights, actions, generated_at: null } : { status: "empty" };
+}
+
+const reply = (body: unknown, code = 200) =>
+  Promise.resolve(new Response(code === 204 ? null : JSON.stringify(body), { status: code, headers: { "Content-Type": "application/json" } }));
+
+/** Answers one call (like "/api/goals") from the sample data, the way our server would. */
+export function sampleResponse(url: string, init: { method: string; body?: unknown }): Promise<Response> {
+  const u = new URL(url, "http://demo.local");
+  const { method } = init;
+  const body = init.body as Record<string, unknown> & { limits?: { category: string; amount: number }[]; enabled?: boolean };
+  const month = u.searchParams.get("month") ?? "";
+  const path = u.pathname;
+
+  if (path === "/api/profile") {
+    if (method === "PUT") {
+      const { display_name, ...financial } = body;
+      profile = { display_name: (display_name as string) ?? null, onboarding_complete: true, financial } as typeof profile;
+    }
+    return reply(profile);
+  }
+  if (path === "/api/dashboard") return reply(sampleDashboard(month));
+  if (path === "/api/dashboard/ai") return reply(sampleAiDashboard(month));
+  if (path === "/api/ai/settings") {
+    if (method === "PUT") {
+      aiEnabled = body.enabled === true;
+      aiDecided = true;
+    }
+    return reply({ enabled: aiEnabled, decided: aiDecided, available: true });
+  }
+  if (path === "/api/money/summary") return reply(summary(month));
+  if (path === "/api/money/trend") return reply(trend(u.searchParams.get("end") ?? currentMonth(), Number(u.searchParams.get("months") ?? 6)));
+  if (path === "/api/goals" && method === "GET") {
+    const order = { high: 0, medium: 1, low: 2 } as Record<string, number>;
+    return reply(goals.map(withProgress).sort((a, b) => Number(a.completed) - Number(b.completed) || order[a.priority] - order[b.priority] || a.created_at.localeCompare(b.created_at)));
+  }
+  if (path === "/api/goals" && method === "POST") {
+    const row = { ...(body as unknown as SampleGoal), id: `g${Date.now()}`, created_at: new Date().toISOString() };
+    goals.push(row);
+    return reply(withProgress(row), 201);
+  }
+  if (path.startsWith("/api/goals/")) {
+    const goalId = path.split("/").pop();
+    if (method === "DELETE") {
+      goals = goals.filter((x) => x.id !== goalId);
+      return reply(null, 204);
+    }
+    goals = goals.map((x) => (x.id === goalId ? { ...x, ...(body as Partial<SampleGoal>) } : x));
+    return reply(withProgress(goals.find((x) => x.id === goalId)!));
+  }
+  if (path === "/api/budgets") {
+    if (method === "PUT") budgets[month] = body.limits ?? [];
+    return reply({ month, limits: budgets[month] ?? [] });
+  }
+  if (path === "/api/transactions" && method === "GET") {
+    return reply({ month, entries: rows.filter((r) => r.occurred_on.startsWith(month)).sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)), truncated: false });
+  }
+  if (path === "/api/transactions" && method === "POST") {
+    const row = { ...(body as unknown as Row), id: `n${Date.now()}`, created_at: new Date().toISOString() };
+    rows.push(row);
+    return reply(row, 201);
+  }
+  if (path.startsWith("/api/transactions/")) {
+    const id = path.split("/").pop();
+    if (method === "PUT") {
+      rows = rows.map((r) => (r.id === id ? { ...r, ...(body as Partial<Row>) } : r));
+      return reply(rows.find((r) => r.id === id));
+    }
+    if (method === "DELETE") {
+      rows = rows.filter((r) => r.id !== id);
+      return reply(null, 204);
+    }
+  }
+  return reply({ detail: "This isn't available in the demo." }, 404);
+}

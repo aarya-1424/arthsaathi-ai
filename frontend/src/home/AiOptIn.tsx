@@ -1,6 +1,6 @@
 import { Check, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { PageLink } from "../demo/PageLink";
 import { Button, Card } from "../ui/components";
 import { saveAiSettings } from "./aiInsights";
 
@@ -49,7 +49,7 @@ export function AiOptIn() {
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" disabled={busy} onClick={() => choose(true)}>Turn on AI insights</Button>
           <Button variant="ghost" disabled={busy} onClick={() => choose(false)}>Not now</Button>
-          <Link to="/privacy" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">How your data is used</Link>
+          <PageLink to="/privacy" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">How your data is used</PageLink>
         </div>
       </Card>
     </section>

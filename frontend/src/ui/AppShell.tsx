@@ -17,6 +17,7 @@ export function AppShell(props: {
   action: { label: string; icon: LucideIcon; onClick: () => void }; // the main orange button
   side?: ReactNode; // the Saathi panel
   account?: ReactNode; // shown at the bottom of the side panel (name, sign out)
+  banner?: ReactNode; // shown above the page, e.g. the demo notice
   children: ReactNode;
 }) {
   const { items, action } = props;
@@ -70,7 +71,10 @@ export function AppShell(props: {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pt-6 pb-36 sm:px-6 lg:pt-8 lg:pr-8 lg:pb-12 lg:pl-72 xl:grid xl:max-w-[90rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6">
-        <main>{props.children}</main>
+        <main>
+          {props.banner && <div className="mb-6">{props.banner}</div>}
+          {props.children}
+        </main>
         {props.side && (
           <aside aria-label="Saathi panel" className="mt-6 xl:sticky xl:top-8 xl:mt-0 xl:self-start">
             {props.side}
