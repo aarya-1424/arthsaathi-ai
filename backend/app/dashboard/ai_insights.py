@@ -20,7 +20,7 @@ from typing import Any
 from app.dashboard.insights import Action, Insight, label, month_and_year, month_name, one_decimal
 from app.money.calc import MonthSummary, previous_month
 
-PROMPT_VERSION = "1"  # change this when the prompt or the facts change shape, so saved answers are refreshed
+PROMPT_VERSION = "2"  # change this when the prompt or the facts change shape, so saved answers are refreshed
 
 MAX_INSIGHTS = 4
 MAX_ACTIONS = 3
@@ -173,7 +173,9 @@ Rules you must follow:
 7. If the month is still running, say "so far" and do not treat it as finished.
 
 Return JSON with:
-- "insights": 2 to 4 items. "tone" is "warn" (needs attention), "good" (going well) or "info". "text" is the observation, at most 200 characters. "basis" is one short sentence saying which of their numbers it is based on, at most 140 characters.
+- "insights": 2 to 4 items. "tone" is "warn" (needs attention), "good" (going well) or "info". "text" is the observation, at most 200 characters. "basis" is a short plain phrase saying what it is based on, at most 120 characters, for example "Your November budget and the spending you recorded." or "Your goal plan and your profile."
+
+Never show the names of the fields in the facts (such as money_spent or over_by) and never use underscores, asterisks, brackets or line breaks. Write everything as normal sentences.
 - "actions": 1 to 3 next steps the person can take inside the app today. "text" is a short instruction that starts with a verb, at most 70 characters. "to" is the page that helps: "/money" (entries and budgets), "/goals" (savings goals) or "/profile" (their details). Set "add" to true only when the step is to record a new entry."""
 
 # Kept to the simple parts of JSON Schema that strict mode supports everywhere (every field required,
@@ -274,49 +276,88 @@ def _goal_names(facts: dict[str, Any]) -> list[str]:
     return sorted((g["name"] for g in facts.get("goals", []) if g.get("name")), key=len, reverse=True)
 
 
+# Why a sentence was dropped. Only these short labels are ever logged, never the sentence itself.
+REASONS = {
+    "length": "it was too short or too long",
+    "format": "it contained field names, underscores, brackets, links, markdown or line breaks",
+    "number": "it contained a number that is not in the facts (do not calculate, round or estimate)",
+    "wording": "it wrote an amount in words or shorthand (write the exact digits from the facts)",
+    "topic": "it mentioned a financial product, investing, tax, loans or a promise",
+}
+
+
+def tidy(text: Any) -> str | None:
+    return re.sub(r"[ \u00a0\u202f]+", " ", text).strip() if isinstance(text, str) else None
+
+
+def problem(text: Any, numbers: set[Decimal], goal_names: list[str], *, min_len: int, max_len: int) -> str | None:
+    """None if the sentence is safe to show, otherwise the reason (a key of REASONS)."""
+    text = tidy(text)
+    if text is None or not (min_len <= len(text) <= max_len):
+        return "length"
+    if NOT_PLAIN_TEXT.search(text):
+        return "format"
+    if any(n not in numbers for n in _numbers_in(text)):
+        return "number"
+    # The person's own goal names (say "Gold ring") are allowed; the other checks look at the rest.
+    rest = text
+    for name in goal_names:
+        rest = re.sub(re.escape(name), " ", rest, flags=re.IGNORECASE)
+    if SHORTHAND.search(rest) or NUMBER_WORDS.search(rest):
+        return "wording"
+    if BLOCKED.search(rest):
+        return "topic"
+    return None
+
+
 class Checker:
-    """Checks sentences against one set of facts."""
+    """Checks sentences against one set of facts, and remembers what it rejected and why."""
 
     def __init__(self, facts: dict[str, Any]):
         self.numbers = allowed_numbers(facts)
         self.goal_names = _goal_names(facts)
+        self.rejected: list[tuple[str, str]] = []  # (sentence, reason), only for asking the AI to fix its own answer
 
-    def text(self, text: Any, *, min_len: int, max_len: int) -> str | None:
+    def text(self, text: Any, *, min_len: int, max_len: int, keep: bool = True) -> str | None:
         """Returns the tidied sentence if it is safe to show, otherwise None."""
-        return check_text(text, self.numbers, self.goal_names, min_len=min_len, max_len=max_len)
+        reason = problem(text, self.numbers, self.goal_names, min_len=min_len, max_len=max_len)
+        if reason is None:
+            return tidy(text)
+        if keep and isinstance(text, str):
+            self.rejected.append((text[:300], reason))
+        return None
+
+    def reason_counts(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for _, reason in self.rejected:
+            counts[reason] = counts.get(reason, 0) + 1
+        return counts
 
 
 def check_text(text: Any, numbers: set[Decimal], goal_names: list[str], *, min_len: int, max_len: int) -> str | None:
-    if not isinstance(text, str):
-        return None
-    text = re.sub(r"[  ]+", " ", text).strip()
-    if not (min_len <= len(text) <= max_len) or NOT_PLAIN_TEXT.search(text):
-        return None
-    if any(n not in numbers for n in _numbers_in(text)):
-        return None
-    # The person's own goal names (say "Gold ring") are allowed; the product check looks at the rest.
-    rest = text
-    for name in goal_names:
-        rest = re.sub(re.escape(name), " ", rest, flags=re.IGNORECASE)
-    if SHORTHAND.search(rest) or NUMBER_WORDS.search(rest) or BLOCKED.search(rest):
-        return None
-    return text
+    return None if problem(text, numbers, goal_names, min_len=min_len, max_len=max_len) else tidy(text)
 
 
-def validate(raw: Any, facts: dict[str, Any]) -> tuple[list[Insight], list[Action]]:
-    """Keeps only the insights and next steps that pass every check. Anything else is dropped."""
+# Used when the AI's own "based on" line can't be shown. The insight itself has already passed every check.
+FALLBACK_BASIS = "Based on your entries, budgets, goals and profile."
+
+
+def validate(raw: Any, facts: dict[str, Any], check: "Checker | None" = None) -> tuple[list[Insight], list[Action]]:
+    """Keeps only the insights and next steps that pass every check. Anything else is dropped.
+    Pass a Checker to find out afterwards what was rejected and why."""
+    check = check or Checker(facts)
     if not isinstance(raw, dict):
         return [], []
-    check = Checker(facts)
     insights: list[Insight] = []
     seen: set[str] = set()
     for item in raw.get("insights") if isinstance(raw.get("insights"), list) else []:
         if not isinstance(item, dict) or item.get("tone") not in TONES:
             continue
         text = check.text(item.get("text"), min_len=20, max_len=240)
-        basis = check.text(item.get("basis"), min_len=8, max_len=180)
-        if not text or not basis or text.lower() in seen:
+        if not text or text.lower() in seen:
             continue
+        # A "based on" line that fails the checks is replaced, not a reason to lose a good insight.
+        basis = check.text(item.get("basis"), min_len=8, max_len=180, keep=False) or FALLBACK_BASIS
         seen.add(text.lower())
         insights.append(Insight(f"ai-{len(insights) + 1}", item["tone"], text, basis))
         if len(insights) == MAX_INSIGHTS:
@@ -336,6 +377,19 @@ def validate(raw: Any, facts: dict[str, Any]) -> tuple[list[Insight], list[Actio
         if len(actions) == MAX_ACTIONS:
             break
     return insights, actions
+
+
+MIN_GOOD_INSIGHTS = 2
+
+
+def retry_prompt(facts: dict[str, Any], rejected: list[tuple[str, str]]) -> str:
+    """Asks the AI to try once more, telling it which of its own sentences were rejected and why."""
+    lines = [f'- "{text}" was rejected because {REASONS[reason]}.' for text, reason in rejected[:8]]
+    return (
+        user_prompt(facts)
+        + "\n\nYour previous answer could not be used:\n" + "\n".join(lines)
+        + "\n\nWrite a new answer that follows every rule. Copy numbers exactly from the facts and do not do any maths."
+    )
 
 
 def as_payload(insights: list[Insight], actions: list[Action]) -> dict[str, Any]:

@@ -219,7 +219,52 @@ def test_ai_failure_means_unavailable(world):
 def test_an_answer_where_nothing_passes_is_remembered_so_it_is_not_asked_again(world):
     world["ai"].reply = {"insights": [{"tone": "info", "text": "Buy gold worth ₹99,999 today for sure.", "basis": "Trust me."}], "actions": []}
     assert get().json() == {"status": "unavailable"}
+    assert len(world["ai"].calls) == 2  # the first try plus one retry
     assert get().json() == {"status": "unavailable"}
+    assert len(world["ai"].calls) == 2  # not asked again for the same numbers
+    assert world["repo"].used == 1
+
+
+def test_a_poor_first_answer_gets_one_retry_that_explains_what_was_wrong(world):
+    bad = {"insights": [{"tone": "info", "text": "You could save ₹2,000 by cooking at home more.", "basis": "Your entries."}], "actions": []}
+    replies = [bad, GOOD]
+    world["ai"].complete_json = lambda **kw: (world["ai"].calls.append(kw), replies.pop(0))[1]
+    d = get().json()
+    assert d["status"] == "ready"
+    assert [i["text"] for i in d["insights"]] == [i["text"] for i in GOOD["insights"]]
+    assert len(world["ai"].calls) == 2 and world["repo"].used == 1
+    retry = world["ai"].calls[1]["user"]
+    assert '"You could save ₹2,000 by cooking at home more." was rejected because it contained a number that is not in the facts' in retry
+
+
+def test_the_retry_is_used_only_if_it_is_better(world):
+    one_good = {"insights": [GOOD["insights"][0], {"tone": "info", "text": "Invest ₹5,000 in a mutual fund this month.", "basis": "x"}], "actions": GOOD["actions"]}
+    worse = {"insights": [{"tone": "info", "text": "Buy gold for ₹77,777 now, it is safe.", "basis": "x"}], "actions": []}
+    replies = [one_good, worse]
+    world["ai"].complete_json = lambda **kw: (world["ai"].calls.append(kw), replies.pop(0))[1]
+    d = get().json()
+    assert [i["text"] for i in d["insights"]] == [GOOD["insights"][0]["text"]]
+    assert d["actions"][0]["text"] == "Review your Shopping spending"
+
+
+def test_a_failed_retry_keeps_the_first_answer(world):
+    one_good = {"insights": [GOOD["insights"][0], {"tone": "info", "text": "Invest ₹5,000 in a mutual fund this month.", "basis": "x"}], "actions": []}
+    replies = [one_good, AIError("status 429")]
+
+    def fake(**kw):
+        world["ai"].calls.append(kw)
+        r = replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    world["ai"].complete_json = fake
+    d = get().json()
+    assert d["status"] == "ready" and len(d["insights"]) == 1
+
+
+def test_good_first_answers_are_not_retried(world):
+    get()
     assert len(world["ai"].calls) == 1
 
 
