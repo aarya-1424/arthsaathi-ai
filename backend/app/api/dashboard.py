@@ -146,20 +146,29 @@ def ai_dashboard(
     if not repo.claim("insights", settings.ai_insights_daily_limit):
         return saved_or("limit")
 
+    def ask(prompt: str) -> Any:
+        return ai.complete_json(system=ai_insights.SYSTEM_PROMPT, user=prompt, schema_name="dashboard_insights", schema=ai_insights.OUTPUT_SCHEMA)
+
     try:
-        raw = ai.complete_json(
-            system=ai_insights.SYSTEM_PROMPT,
-            user=ai_insights.user_prompt(facts),
-            schema_name="dashboard_insights",
-            schema=ai_insights.OUTPUT_SCHEMA,
-        )
+        raw = ask(ai_insights.user_prompt(facts))
     except AIError:
         return saved_or("unavailable")
+    check = ai_insights.Checker(facts)
+    insights, actions = ai_insights.validate(raw, facts, check)
+    # Counts and reasons only. What the AI wrote is never logged.
+    logger.info("AI insights: kept %d, dropped %s", len(insights), check.reason_counts() or "none")
 
-    insights, actions = ai_insights.validate(raw, facts)
-    offered = len(raw["insights"]) if isinstance(raw, dict) and isinstance(raw.get("insights"), list) else 0
-    # Counts only. What the AI wrote is never logged.
-    logger.info("AI insights: kept %d of %d", len(insights), offered)
+    if len(insights) < ai_insights.MIN_GOOD_INSIGHTS and check.rejected:
+        # One more try, telling the AI what was wrong with its own sentences. Part of the same daily allowance.
+        try:
+            raw2 = ask(ai_insights.retry_prompt(facts, check.rejected))
+            check2 = ai_insights.Checker(facts)
+            insights2, actions2 = ai_insights.validate(raw2, facts, check2)
+            logger.info("AI insights retry: kept %d, dropped %s", len(insights2), check2.reason_counts() or "none")
+            if len(insights2) > len(insights):
+                insights, actions = insights2, actions2 or actions
+        except AIError:
+            pass
     payload = ai_insights.as_payload(insights, actions)
     try:
         # Saved even when nothing passed, so the same numbers are not sent to the AI again today.

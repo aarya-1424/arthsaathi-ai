@@ -224,9 +224,10 @@ def test_anything_that_is_not_one_plain_sentence_is_dropped(text):
     assert kept(text) == []
 
 
-def test_the_basis_line_is_checked_too():
-    assert kept("Shopping is ₹800 over its ₹3,000 budget.", basis="Based on ₹9,999 of spending.") == []
-    assert kept("Shopping is ₹800 over its ₹3,000 budget.", basis="") == []
+@pytest.mark.parametrize("basis", ["Based on ₹9,999 of spending.", "", "budgets.over_by and this_month.money_spent", "Trust me, buy gold.", None])
+def test_a_bad_basis_line_is_replaced_and_the_good_insight_is_kept(basis):
+    insights, _ = ai.validate(one("Shopping is ₹800 over its ₹3,000 budget.", basis=basis), full_facts())
+    assert [(i.text, i.basis) for i in insights] == [("Shopping is ₹800 over its ₹3,000 budget.", ai.FALLBACK_BASIS)]
 
 
 def test_bad_shapes_are_ignored_not_crashed_on():
@@ -280,3 +281,30 @@ def test_payload_shape_matches_the_normal_dashboard():
         "insights": [{"id": "ai-1", "tone": "good", "text": "You've kept ₹11,700 so far this month.", "basis": "Your November entries."}],
         "actions": [{"id": "ai-step-1", "text": "Set a budget for Rent", "to": "/money", "add": False}],
     }
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("Short.", "length"),
+    ("Your money_spent is higher than usual this month.", "format"),
+    ("You spent ₹9,999 on rent this month, quite a lot.", "number"),
+    ("You spent nearly half of your income on rent.", "wording"),
+    ("Start a SIP with what is left over this month.", "topic"),
+])
+def test_the_checker_says_why_a_sentence_was_dropped(text, reason):
+    check = ai.Checker(full_facts())
+    assert ai.validate(one(text), full_facts(), check) == ([], [])
+    assert check.rejected == [(text, reason)]
+    assert check.reason_counts() == {reason: 1}
+
+
+def test_retry_prompt_lists_the_rejected_sentences_with_plain_reasons():
+    f = full_facts()
+    prompt = ai.retry_prompt(f, [("You spent ₹9,999 on rent.", "number"), ("Start a SIP now.", "topic")])
+    assert prompt.startswith(ai.user_prompt(f))
+    assert '"You spent ₹9,999 on rent." was rejected because it contained a number that is not in the facts' in prompt
+    assert '"Start a SIP now." was rejected because it mentioned a financial product' in prompt
+    assert "do not do any maths" in prompt
+
+
+def test_prompt_forbids_field_names():
+    assert "Never show the names of the fields" in ai.SYSTEM_PROMPT
