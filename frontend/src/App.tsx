@@ -10,6 +10,8 @@ import { LogoMark } from "./ui/Logo";
 
 // Signed-in screens are a separate download, fetched only after sign-in.
 const SignedInApp = lazy(() => import("./app/SignedInApp"));
+// The demo (sample person, sample data) is its own download, fetched only when someone opens /demo.
+const DemoApp = lazy(() => import("./demo/DemoApp"));
 
 function Loading() {
   return (
@@ -41,6 +43,13 @@ function Gate() {
 }
 
 export default function App() {
+  if (window.location.pathname === "/demo" || window.location.pathname.startsWith("/demo/")) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <DemoApp />
+      </Suspense>
+    );
+  }
   return (
     <BrowserRouter>
       <AuthProvider>

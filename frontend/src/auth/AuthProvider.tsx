@@ -36,6 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** For the demo only: a pretend signed-in person. It is not a real login and can't reach any account. */
+export function DemoAuthProvider({ email, children }: { email: string; children: ReactNode }) {
+  const session = { user: { email } } as unknown as Session;
+  return (
+    <AuthContext.Provider value={{ session, loading: false, recovering: false, finishRecovery: () => undefined }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
