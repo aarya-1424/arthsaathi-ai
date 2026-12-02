@@ -75,7 +75,7 @@ test("signed-in users with no profile yet start onboarding", async () => {
   expect(await screen.findByText(/Step 1 of 4/)).toBeInTheDocument();
 });
 
-test("the setup screen lets a signed-in person sign out, so they can get back to the landing page", async () => {
+test("the setup screen has a back arrow that signs the person out, so they return to the landing page", async () => {
   const user = userEvent.setup();
   auth.getSession.mockResolvedValue({ data: { session: { access_token: "t", user: { email: "a@b.com" } } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
@@ -85,7 +85,8 @@ test("the setup screen lets a signed-in person sign out, so they can get back to
   }));
   render(<App />);
   await screen.findByText(/Step 1 of 4/);
-  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(screen.getByText(/This signs you out\. Your account stays/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Back to home page" }));
   expect(auth.signOut).toHaveBeenCalledTimes(1);
 });
 

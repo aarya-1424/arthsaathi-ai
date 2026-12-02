@@ -147,6 +147,18 @@ export function ProfileWizard(props: {
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
         {/* Journey panel: steps on the left (computer), progress bar on top (phone) */}
         <aside className="flex flex-col gap-6 lg:sticky lg:top-10 lg:self-start">
+          {props.mode === "onboarding" && (
+            <div>
+              <button
+                type="button"
+                onClick={() => void supabase.auth.signOut()}
+                className="-ml-2 flex min-h-10 items-center gap-2 rounded-full px-2 text-sm text-muted transition hover:bg-ink-850 hover:text-text"
+              >
+                <ArrowLeft size={18} aria-hidden="true" />Back to home page
+              </button>
+              <p className="mt-1 text-xs text-muted">This signs you out. Your account stays, and you can finish this later.</p>
+            </div>
+          )}
           <Logo size={34} />
           <div>
             <h2 className="text-xl font-semibold tracking-tight">{heading}</h2>
@@ -182,14 +194,6 @@ export function ProfileWizard(props: {
             <Lock size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
             Only you can see these answers. You can change them any time.
           </p>
-          {props.mode === "onboarding" && (
-            <p className="text-xs text-muted">
-              Not ready yet, or signed in by mistake?{" "}
-              <button type="button" onClick={() => void supabase.auth.signOut()} className="font-semibold text-text underline underline-offset-4 hover:text-accent">
-                Sign out
-              </button>
-            </p>
-          )}
         </aside>
 
         <Card key={step} className="pop-in p-5 sm:p-8">

@@ -127,7 +127,7 @@ test("edit mode starts with saved answers and says Save changes", async () => {
   expect(screen.getByLabelText("What should we call you?")).toHaveValue("Rahul");
   for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument(); // only on first-time setup
+  expect(screen.queryByRole("button", { name: "Back to home page" })).not.toBeInTheDocument(); // only on first-time setup
 });
 
 test("a server error is shown and the user can try again", async () => {
