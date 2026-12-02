@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../lib/api";
+import { supabase } from "../lib/supabase";
 import { Button, Card, cn, fieldClass, GlowBackground } from "../ui/components";
 import { AmountInput, selectClass } from "../ui/fields";
 import { Logo } from "../ui/Logo";
@@ -181,6 +182,14 @@ export function ProfileWizard(props: {
             <Lock size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
             Only you can see these answers. You can change them any time.
           </p>
+          {props.mode === "onboarding" && (
+            <p className="text-xs text-muted">
+              Not ready yet, or signed in by mistake?{" "}
+              <button type="button" onClick={() => void supabase.auth.signOut()} className="font-semibold text-text underline underline-offset-4 hover:text-accent">
+                Sign out
+              </button>
+            </p>
+          )}
         </aside>
 
         <Card key={step} className="pop-in p-5 sm:p-8">
