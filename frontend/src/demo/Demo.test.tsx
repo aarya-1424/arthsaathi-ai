@@ -55,6 +55,9 @@ test("visitors can move around and try things, and it all stays in the browser",
   expect(await screen.findByRole("heading", { level: 1, name: "My Money" })).toBeInTheDocument();
   expect(await screen.findAllByText("Room rent")).not.toHaveLength(0);
 
+  await user.click(screen.getAllByRole("link", { name: "Udhaar" })[0]);
+  expect(await screen.findByRole("region", { name: "Sharma Kirana Store notebook" })).toBeInTheDocument();
+
   await user.click(screen.getAllByRole("link", { name: "Goals" })[0]);
   expect(await screen.findByText("Sister's college fees")).toBeInTheDocument();
 

@@ -1,0 +1,234 @@
+import { useId, useState, type FormEvent } from "react";
+import { api, ApiError } from "../lib/api";
+import { EXPENSE_CATEGORIES, todayISO } from "../money/types";
+import { rupees } from "../profile/types";
+import { Button, cn, fieldClass } from "../ui/components";
+import { AmountInput, DateField, selectClass } from "../ui/fields";
+import { compareTotals, MAX_UDHAAR, type LimitStatus, type Line, type Shop } from "./types";
+
+const oops = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+
+type PurchaseAnswer = { entry: Line; limit: LimitStatus | null; alert: string | null };
+
+/** Add something bought on credit, or correct it (when `editing` is given). */
+export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (alert: string | null) => void; onCancel: () => void }) {
+  const e = props.editing;
+  const [item, setItem] = useState(e?.item ?? "");
+  const [amount, setAmount] = useState(e ? String(e.amount) : "");
+  const [date, setDate] = useState(e?.occurred_on ?? todayISO());
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const ids = { item: useId(), amount: useId(), date: useId() };
+
+  async function onSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    if (saving) return;
+    const value = Number(amount);
+    if (!amount || value <= 0) return setError("Please enter how much it cost.");
+    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
+    if (!date) return setError("Please choose a date.");
+    if (date > todayISO()) return setError("The date can't be in the future.");
+    setError("");
+    setSaving(true);
+    try {
+      const body = { item: item.trim() || null, amount: value, occurred_on: date };
+      const answer = await api<PurchaseAnswer>(e ? `/udhaar/purchases/${e.id}` : `/udhaar/shops/${props.shop.id}/purchases`, { method: e ? "PUT" : "POST", body });
+      props.onSaved(answer.alert);
+    } catch (err) {
+      setError(oops(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? "Change item" : "Add item"}>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={ids.item}>What did you buy?</label>
+        <input id={ids.item} className={fieldClass} value={item} onChange={(ev) => setItem(ev.target.value)} maxLength={120} placeholder="For example: Maggi, tea, rice 2 kg" autoComplete="off" />
+      </div>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={ids.amount}>How much?</label>
+        <AmountInput id={ids.amount} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
+      </div>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={ids.date}>When?</label>
+        <DateField id={ids.date} value={date} onChange={setDate} max={todayISO()} />
+      </div>
+      {e && <p className="text-xs text-muted">Changed lines are marked "edited", so your record stays honest.</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : e ? "Save changes" : "Add to udhaar"}</Button>
+        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+/** Record money paid to the shop. By default it is also added to My Money, so it is never typed twice. */
+export function PayForm(props: { shop: Shop; onSaved: () => void; onCancel: () => void }) {
+  const owed = Math.max(0, props.shop.balance);
+  const [amount, setAmount] = useState(owed ? String(owed) : "");
+  const [date, setDate] = useState(todayISO());
+  const [toMoney, setToMoney] = useState(true);
+  const [category, setCategory] = useState("groceries");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const ids = { amount: useId(), date: useId(), category: useId() };
+
+  async function onSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    if (saving) return;
+    const value = Number(amount);
+    if (!amount || value <= 0) return setError("Please enter how much you paid.");
+    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
+    if (!date || date > todayISO()) return setError("Please choose today or an earlier date.");
+    setError("");
+    setSaving(true);
+    try {
+      await api(`/udhaar/shops/${props.shop.id}/payments`, { method: "POST", body: { amount: value, occurred_on: date, add_to_money: toMoney, category } });
+      props.onSaved();
+    } catch (err) {
+      setError(oops(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label="Pay the shop">
+      <p className="text-sm text-muted">{owed > 0 ? `You owe ${props.shop.name} ${rupees(owed)}. You can pay all of it or a part.` : `You don't owe ${props.shop.name} anything right now.`}</p>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={ids.amount}>How much did you pay?</label>
+        <AmountInput id={ids.amount} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
+      </div>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={ids.date}>When?</label>
+        <DateField id={ids.date} value={date} onChange={setDate} max={todayISO()} />
+      </div>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-accent)]" checked={toMoney} onChange={(ev) => setToMoney(ev.target.checked)} />
+        <span>Also add this to My Money as spending<span className="block text-xs text-muted">So your month's totals stay right without typing it twice.</span></span>
+      </label>
+      {toMoney && (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label htmlFor={ids.category}>Count it as</label>
+          <select id={ids.category} className={selectClass} value={category} onChange={(ev) => setCategory(ev.target.value)}>
+            {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+      )}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : "Save payment"}</Button>
+        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+/** Set, change or remove the monthly udhaar limit. */
+export function LimitForm(props: { current: number | null; onSaved: () => void; onCancel: () => void }) {
+  const [amount, setAmount] = useState(props.current ? String(props.current) : "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const id = useId();
+
+  async function save(value: number | null) {
+    if (saving) return;
+    setError("");
+    setSaving(true);
+    try {
+      await api("/udhaar/limit", { method: "PUT", body: { monthly_limit: value } });
+      props.onSaved();
+    } catch (err) {
+      setError(oops(err));
+      setSaving(false);
+    }
+  }
+
+  function onSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    const value = Number(amount);
+    if (!amount || value <= 0) return setError("Please enter a limit more than ₹0.");
+    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
+    void save(value);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label="Monthly udhaar limit">
+      <p className="text-sm text-muted">
+        Decide the most you want to take on credit in one month. ArthSaathi tells you when you are getting close, when you reach it, and how far past it you go.
+      </p>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={id}>My limit for a month</label>
+        <AmountInput id={id} value={amount} onChange={setAmount} maxDigits={8} placeholder="1,000" className="min-h-14 text-2xl font-semibold" />
+      </div>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : "Save limit"}</Button>
+        {props.current !== null && <Button variant="ghost" disabled={saving} onClick={() => void save(null)}>Remove limit</Button>}
+        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+/** Type the shopkeeper's total and see how it compares with your own list. Nothing is saved. */
+export function CompareForm(props: { shop: Shop; onClose: () => void }) {
+  const [amount, setAmount] = useState("");
+  const id = useId();
+  const mine = Math.max(0, props.shop.balance);
+  const result = amount ? compareTotals(mine, Number(amount)) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted">Your list says you owe {props.shop.name} <b className="text-text">{rupees(mine)}</b>. What total does the shopkeeper say?</p>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={id}>Shopkeeper's total</label>
+        <AmountInput id={id} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
+      </div>
+      {result && (
+        <p role="status" className={cn("rounded-xl border px-4 py-3 text-sm", result.tone === "match" ? "border-success/40 text-success" : "border-warn/40 text-text")}>
+          {result.text}
+        </p>
+      )}
+      <div><Button onClick={props.onClose}>Done</Button></div>
+    </div>
+  );
+}
+
+/** Add a shop, or rename one. */
+export function ShopForm(props: { editing?: Shop; onSaved: (shopId: string) => void; onCancel?: () => void; compact?: boolean }) {
+  const [name, setName] = useState(props.editing?.name ?? "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const id = useId();
+
+  async function onSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    if (saving) return;
+    if (!name.trim()) return setError("Please type the shop's name.");
+    setError("");
+    setSaving(true);
+    try {
+      const shop = await api<{ id: string }>(props.editing ? `/udhaar/shops/${props.editing.id}` : "/udhaar/shops", { method: props.editing ? "PUT" : "POST", body: { name: name.trim() } });
+      props.onSaved(shop.id);
+    } catch (err) {
+      setError(oops(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={props.editing ? "Rename shop" : "Add shop"}>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label htmlFor={id}>Shop name</label>
+        <input id={id} className={fieldClass} value={name} onChange={(ev) => setName(ev.target.value)} maxLength={60} placeholder="For example: Sharma Kirana Store" autoComplete="off" />
+      </div>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : props.editing ? "Save name" : "Add shop"}</Button>
+        {props.onCancel && <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>}
+      </div>
+    </form>
+  );
+}

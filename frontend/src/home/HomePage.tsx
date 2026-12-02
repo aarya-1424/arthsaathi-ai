@@ -6,6 +6,7 @@ import { ApiError } from "../lib/api";
 import { trendSeries } from "../money/MoneyPage";
 import { currentMonth, monthLabel, shortMonth } from "../money/types";
 import { rupees, type Profile } from "../profile/types";
+import { UdhaarHomeCard } from "../udhaar/UdhaarHomeCard";
 import { AreaChart } from "../ui/charts";
 import { Button, Card, cn, CountUpRupees, Progress, Skeleton } from "../ui/components";
 import { useDemo } from "../demo/demoContext";
@@ -146,6 +147,8 @@ export function HomePage(props: { profile: Profile }) {
           )}
         </section>
       )}
+
+      {data && <UdhaarHomeCard />}
 
       {data && askAboutAi && <AiOptIn />}
 

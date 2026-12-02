@@ -29,7 +29,10 @@ def export_my_data(
     """Everything stored for the signed-in person, in one file they can keep.
     Every read uses their own login, so the database only ever returns their own rows."""
     response.headers["Cache-Control"] = "no-store"
-    profile = db.select_one("profiles", "display_name,created_at,ai_insights_enabled", id=user.id) or {}
+    profile = db.select_one("profiles", "display_name,created_at,ai_insights_enabled,udhaar_monthly_limit", id=user.id) or {}
+    shops = db.select_all("udhaar_shops", "id,name,created_at", order="created_at.asc")
+    shop_names = {s["id"]: s["name"] for s in shops}
+    lines = db.select_all("udhaar_entries", "shop_id,kind,amount,item,occurred_on,created_at,edited_at", order="occurred_on.asc,created_at.asc")
     financial = db.select_one("financial_profiles", FIN_COLUMNS, user_id=user.id)
     return {
         "app": "ArthSaathi",
@@ -41,6 +44,11 @@ def export_my_data(
         "entries": db.select_all("transactions", ENTRY_COLUMNS, order="occurred_on.asc,created_at.asc"),
         "budgets": db.select_all("budgets", BUDGET_COLUMNS, order="month.asc,category.asc"),
         "goals": db.select_all("goals", GOAL_COLUMNS, order="created_at.asc"),
+        "udhaar": {
+            "monthly_limit": profile.get("udhaar_monthly_limit"),
+            "shops": [{"name": s["name"], "created_at": s["created_at"]} for s in shops],
+            "lines": [{"shop": shop_names.get(r["shop_id"]), **{k: v for k, v in r.items() if k != "shop_id"}} for r in lines],
+        },
         "ai": {
             "insights_turned_on": profile.get("ai_insights_enabled") is True,
             "saved_insights": db.select_all("ai_insights", "month,payload,updated_at", order="month.asc"),
