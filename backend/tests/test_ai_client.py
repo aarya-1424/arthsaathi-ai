@@ -35,7 +35,10 @@ def test_no_key_means_no_ai_client():
     assert isinstance(get_ai_client(SETTINGS), GroqClient)
 
 
-def test_the_default_setup_points_at_groq():
+def test_the_default_setup_points_at_groq(monkeypatch):
+    # This computer may have its own key set; the test is about what the code itself contains.
+    for name in ("GROQ_API_KEY", "AI_BASE_URL", "AI_MODEL"):
+        monkeypatch.delenv(name, raising=False)
     s = Settings(_env_file=None)
     assert s.groq_api_key == ""  # no key is ever written in code
     assert s.ai_base_url == "https://api.groq.com/openai/v1"

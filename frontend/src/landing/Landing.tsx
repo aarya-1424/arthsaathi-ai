@@ -26,10 +26,19 @@ function initialSheet(): SheetMode {
   return null;
 }
 
+/** After someone deletes their account they land here with ?deleted=1, and we confirm it once. */
+function justDeleted(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("deleted") !== "1") return false;
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  return true;
+}
+
 const DEMO_HREF = "/demo";
 
 export function Landing() {
   const [sheet, setSheet] = useState<SheetMode>(initialSheet);
+  const [deleted, setDeleted] = useState(justDeleted);
 
   return (
     <div className="theme-dark relative isolate min-h-dvh overflow-x-clip">
@@ -46,6 +55,12 @@ export function Landing() {
         <SiteFooter />
       </main>
 
+      {deleted && (
+        <div role="status" className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center justify-between gap-4 rounded-2xl border border-line-strong bg-ink-800 px-4 py-3 text-sm shadow-lift">
+          <span>Your account and all your data have been deleted.</span>
+          <Button variant="ghost" onClick={() => setDeleted(false)} className="shrink-0 px-3">OK</Button>
+        </div>
+      )}
       {sheet && <AuthSheet initialMode={sheet} onClose={() => setSheet(null)} />}
     </div>
   );

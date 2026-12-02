@@ -92,3 +92,13 @@ test("coming back from the demo with ?signup=1 opens the sign-up form", () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(window.location.search).toBe(""); // tidied away so a refresh doesn't reopen it
 });
+
+test("after deleting an account, the landing page confirms it once", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "/?deleted=1");
+  render(<MemoryRouter><Landing /></MemoryRouter>);
+  expect(screen.getByRole("status")).toHaveTextContent("Your account and all your data have been deleted.");
+  expect(window.location.search).toBe("");
+  await user.click(screen.getByRole("button", { name: "OK" }));
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});

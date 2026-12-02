@@ -15,7 +15,7 @@ export type LegalKind = "privacy" | "terms" | "disclaimer";
 type Section = { heading: string; points: string[] };
 type Doc = { title: string; intro: string; sections: Section[] };
 
-const UPDATED = "30 November 2026";
+const UPDATED = "2 December 2026";
 
 const contactLine = CONTACT_EMAIL
   ? `Write to us at ${CONTACT_EMAIL}.`
@@ -58,7 +58,7 @@ const DOCS: Record<LegalKind, Doc> = {
           "What is never sent: your name, your email address, your state, your notes or the descriptions of individual entries.",
           "Groq processes this in the United States. Groq states that it does not keep this data by default, and may keep limited logs for up to 30 days to fix problems or investigate misuse.",
           "ArthSaathi works out every amount itself and checks the AI's wording against your records before showing it. AI text can still be imperfect, so treat it as a helpful summary, not advice.",
-          "You can turn AI insights off at any time on your Profile page. Turning it off stops the sharing and deletes the AI-written text saved for you.",
+          "You can turn AI insights off at any time in Settings. Turning it off stops the sharing and deletes the AI-written text saved for you.",
         ],
       },
       {
@@ -75,7 +75,8 @@ const DOCS: Record<LegalKind, Doc> = {
         points: [
           "You can change your profile and edit or delete any entry, budget or goal at any time inside the app.",
           "You choose whether AI insights are on. They are off unless you turn them on.",
-          `You can ask us to delete your account and everything stored with it. ${contactLine}`,
+          "You can download a copy of everything stored for you, at any time, in Settings.",
+          "You can delete your account yourself in Settings. This removes your profile, entries, budgets, goals and AI text from our database straight away, and it cannot be undone.",
         ],
       },
       {
@@ -127,7 +128,7 @@ const DOCS: Record<LegalKind, Doc> = {
         heading: "Availability",
         points: [
           "We work to keep ArthSaathi running and your data safe, but the service is provided as it is, and may sometimes be slow or unavailable.",
-          "You can stop using ArthSaathi at any time and ask for your account to be deleted.",
+          "You can stop using ArthSaathi at any time and delete your account yourself in Settings.",
         ],
       },
       {

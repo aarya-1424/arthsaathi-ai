@@ -476,10 +476,10 @@ test.each([
   expect(screen.queryByRole("heading", { name: "Want insights written just for you?" })).not.toBeInTheDocument();
 });
 
-test("the Profile page has an AI switch that can be turned on and off", async () => {
+test("Settings has an AI switch that can be turned on and off", async () => {
   const user = userEvent.setup();
   aiSettings = { enabled: false, decided: true, available: true };
-  window.history.pushState({}, "", "/profile");
+  window.history.pushState({}, "", "/settings");
   render(<App />);
   const toggle = await screen.findByRole("switch", { name: "AI insights" });
   expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -493,9 +493,9 @@ test("the Profile page has an AI switch that can be turned on and off", async ()
 });
 
 test("the AI switch is hidden when AI is not set up, unless the person has it on", async () => {
-  window.history.pushState({}, "", "/profile");
+  window.history.pushState({}, "", "/settings");
   const first = render(<App />);
-  await screen.findByRole("heading", { level: 1, name: "Your profile" });
+  await screen.findByRole("heading", { level: 1, name: "Settings" });
   await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/ai/settings", expect.anything()));
   expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   first.unmount();
