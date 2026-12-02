@@ -1,4 +1,4 @@
-import { Home as HomeIcon, LogOut, Pencil, Plus, Target, User, Wallet } from "lucide-react";
+import { Home as HomeIcon, LogOut, Pencil, Plus, Settings, Target, User, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -8,8 +8,8 @@ import { SaathiPanel } from "../home/SaathiPanel";
 import { api, ApiError } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { MoneyPage } from "../money/MoneyPage";
-import { AiSettingsCard } from "../profile/AiSettingsCard";
 import { ProfileWizard } from "../profile/ProfileWizard";
+import { SettingsPage } from "../settings/SettingsPage";
 import { AGE_RANGES, GOALS, INCOME_SOURCES, KNOWLEDGE_LEVELS, OCCUPATIONS, rupees, type Profile } from "../profile/types";
 import { useDemo } from "../demo/demoContext";
 import { DemoBanner } from "../demo/DemoBanner";
@@ -21,7 +21,7 @@ import { FullScreen } from "./FullScreen";
 
 /**
  * Everything a signed-in user sees. Loaded only after sign-in, so the landing page stays light.
- * Pages have real addresses: /  /money  /goals  /profile  /profile/edit
+ * Pages have real addresses: /  /money  /goals  /profile  /profile/edit  /settings
  * (Ask ArthSaathi joins the menu when it is built.)
  */
 const NAV = [
@@ -41,7 +41,7 @@ function useSignOut() {
   return () => (demo ? demo.exit() : void supabase.auth.signOut());
 }
 
-function ProfilePage({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
+function ProfilePage({ profile, onEdit, onSettings }: { profile: Profile; onEdit: () => void; onSettings: () => void }) {
   const { session } = useAuth();
   const signOut = useSignOut();
   const demo = useDemo();
@@ -84,9 +84,9 @@ function ProfilePage({ profile, onEdit }: { profile: Profile; onEdit: () => void
           </div>
         )}
       </Card>
-      <AiSettingsCard />
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Edit my profile</Button>
+        <Button onClick={onSettings}><Settings size={16} aria-hidden="true" />Settings</Button>
         <Button variant="ghost" onClick={signOut}><LogOut size={16} aria-hidden="true" />{demo ? "Leave demo" : "Sign out"}</Button>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
@@ -204,7 +204,8 @@ export default function SignedInApp() {
         {/* key: pressing "Add entry" while already on this page opens the form again */}
         <Route path="/money" element={<MoneyPage key={location.key} startAdding={adding} />} />
         <Route path="/goals" element={<GoalsPage />} />
-        <Route path="/profile" element={<ProfilePage profile={profile} onEdit={() => navigate("/profile/edit")} />} />
+        <Route path="/profile" element={<ProfilePage profile={profile} onEdit={() => navigate("/profile/edit")} onSettings={() => navigate("/settings")} />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchAiSettings, saveAiSettings, type AiSettings } from "../home/aiInsights";
 import { Card, cn } from "../ui/components";
 
-/** The on/off switch for AI-written insights. Off means nothing about the person is sent to the AI. */
+/** The on/off switch for AI-written insights (on the Settings page). Off means nothing about the person is sent to the AI. */
 export function AiSettingsCard() {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [busy, setBusy] = useState(false);

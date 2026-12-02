@@ -8,7 +8,7 @@ const POINTS = [
   "Sent to the AI: your totals for the month, budgets, goals and profile answers.",
   "Never sent: your name, your email or your state.",
   "Every rupee amount is checked against your own records before you see it.",
-  "You can turn this off any time on your Profile page.",
+  "You can turn this off any time in Settings.",
 ];
 
 /** Asks once whether the person wants AI-written insights. Nothing is sent to the AI before they say yes. */

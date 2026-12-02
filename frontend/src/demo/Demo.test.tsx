@@ -60,7 +60,15 @@ test("visitors can move around and try things, and it all stays in the browser",
 
   await user.click(screen.getAllByRole("link", { name: "Profile" })[0]);
   expect(await screen.findByRole("heading", { level: 1, name: "Your profile" })).toBeInTheDocument();
-  expect(screen.getByRole("switch", { name: "AI insights" })).toHaveAttribute("aria-checked", "true");
+
+  await user.click(screen.getByRole("button", { name: "Settings" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+  expect(await screen.findByRole("switch", { name: "AI insights" })).toHaveAttribute("aria-checked", "true");
+  // The demo has no real account: no password to change and nothing to delete.
+  expect(screen.queryByRole("button", { name: "Change password" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Delete my account" })).not.toBeInTheDocument();
+  expect(screen.getByText(/there is no account to delete/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download everything" })).toBeInTheDocument();
   expect(screen.getAllByText("Demo account").length).toBeGreaterThan(0);
   expect(fetchMock).not.toHaveBeenCalled();
 });

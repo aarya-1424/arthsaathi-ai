@@ -73,6 +73,16 @@ class Database:
             params.append(("limit", str(limit)))
         return self._request("GET", table, params=params)
 
+    def select_all(self, table: str, columns: str, order: str, page: int = 1000, cap: int = 50_000) -> list[dict[str, Any]]:
+        """Every row the user may see in `table`, read a page at a time (the database returns at most 1000 rows per request)."""
+        rows: list[dict[str, Any]] = []
+        while len(rows) < cap:
+            batch = self._request("GET", table, params=[("select", columns), ("order", order), ("limit", str(page)), ("offset", str(len(rows)))])
+            rows.extend(batch)
+            if len(batch) < page:
+                break
+        return rows[:cap]
+
     # --- writing ---
 
     def insert(self, table: str, row: dict[str, Any], columns: str) -> dict[str, Any]:

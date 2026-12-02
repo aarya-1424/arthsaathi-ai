@@ -30,7 +30,7 @@ test("the privacy policy says what is never collected and how to delete data", a
   render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Privacy Policy" });
   expect(screen.getByText(/Bank passwords, UPI PIN, OTPs, card numbers or card PINs/)).toBeInTheDocument();
-  expect(screen.getByText(/ask us to delete your account/)).toBeInTheDocument();
+  expect(screen.getByText(/delete your account yourself in Settings/)).toBeInTheDocument();
 });
 
 test("the landing page footer leads to a legal page and back", async () => {

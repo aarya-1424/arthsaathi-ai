@@ -239,6 +239,16 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     }
     return reply({ enabled: aiEnabled, decided: aiDecided, available: true });
   }
+  if (path === "/api/account/export") {
+    return reply({
+      app: "ArthSaathi", format_version: 1, exported_at: new Date().toISOString(), note: "SAMPLE data from the demo. All amounts are in whole rupees.",
+      account: { email: null, name: profile.display_name, created_at: null }, profile: profile.financial,
+      entries: [...rows].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)).map(({ kind, amount, occurred_on, category, description, notes }) => ({ kind, amount, occurred_on, category, description, notes })),
+      budgets: Object.entries(budgets).flatMap(([m, list]) => list.map((b) => ({ month: `${m}-01`, ...b }))),
+      goals: goals.map(({ id: _id, ...g }) => g),
+      ai: { insights_turned_on: aiEnabled, saved_insights: [], daily_use: [] },
+    });
+  }
   if (path === "/api/money/summary") return reply(summary(month));
   if (path === "/api/money/trend") return reply(trend(u.searchParams.get("end") ?? currentMonth(), Number(u.searchParams.get("months") ?? 6)));
   if (path === "/api/goals" && method === "GET") {
