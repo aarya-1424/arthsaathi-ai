@@ -63,5 +63,7 @@ async function handle<T>(res: Response): Promise<T> {
     }
     throw new ApiError(res.status, detail, fields);
   }
+  // 204 means "done, nothing to send back" (for example after a delete).
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

@@ -28,6 +28,11 @@ let goals: SampleGoal[] = [];
 let aiEnabled = false;
 let aiDecided = false;
 
+type UdhaarLine = { id: string; shop_id: string; kind: "purchase" | "payment"; amount: number; item: string | null; occurred_on: string; created_at: string; edited_at: string | null; in_money: boolean };
+let udhaarShops: { id: string; name: string }[] = [];
+let udhaarLines: UdhaarLine[] = [];
+let udhaarLimit: number | null = null;
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Fills the sample world. aiOn: start with AI insights already turned on (the demo) or not yet asked (the preview). */
@@ -71,6 +76,19 @@ export function startSampleData(options: { aiOn: boolean }) {
       { category: "transport", amount: 2000 }, { category: "shopping", amount: 3000 }, { category: "entertainment", amount: 1500 },
     ],
   };
+  // Udhaar: last month's credit was paid on salary day; this month is close to the ₹1,000 limit.
+  const prev = shiftMonth(now, -1);
+  const at = (day: string, hour: number) => `${day}T${pad(hour)}:15:00+05:30`;
+  const bought: [string, string, number, number][] = [
+    [`${prev}-22`, "Tea and biscuits", 60, 18], [`${prev}-24`, "Rice 2 kg", 140, 19], [`${prev}-27`, "Cooking oil", 180, 20], [`${prev}-29`, "Eggs and bread", 120, 9],
+  ];
+  const thisMonth: [number, string, number, number][] = [[2, "Milk and bread", 85, 8], [4, "Maggi x4", 60, 21], [6, "Atta 5 kg", 240, 19], [9, "Soap and shampoo", 165, 18], [12, "Tea, sugar", 130, 9], [14, "Cold drink and chips", 90, 22], [17, "Dal 1 kg", 110, 19]];
+  udhaarShops = [{ id: "u1", name: "Sharma Kirana Store" }];
+  udhaarLines = bought.map(([day, item, amount, hour], i) => ({ id: `up${i}`, shop_id: "u1", kind: "purchase" as const, amount, item, occurred_on: day, created_at: at(day, hour), edited_at: null, in_money: false }));
+  udhaarLines.push({ id: "upay", shop_id: "u1", kind: "payment", amount: 500, item: null, occurred_on: `${now}-01`, created_at: at(`${now}-01`, 11), edited_at: null, in_money: true });
+  thisMonth.filter(([day]) => day <= today).forEach(([day, item, amount, hour], i) =>
+    udhaarLines.push({ id: `ut${i}`, shop_id: "u1", kind: "purchase", amount, item, occurred_on: `${now}-${pad(day)}`, created_at: at(`${now}-${pad(day)}`, hour), edited_at: i === 2 ? at(`${now}-${pad(day)}`, hour + 1) : null, in_money: false }));
+  udhaarLimit = 1000;
   profile = structuredClone(PROFILE);
   aiEnabled = options.aiOn;
   aiDecided = options.aiOn;
@@ -212,6 +230,103 @@ function sampleAiDashboard(month: string) {
   return insights.length ? { status: "ready", insights, actions, generated_at: null } : { status: "empty" };
 }
 
+// ---------- udhaar (a rough copy of the server's rules, only for the demo) ----------
+
+function udhaarLimitStatus(extra = 0) {
+  if (!udhaarLimit) return null;
+  const month = currentMonth();
+  const taken = udhaarLines.filter((l) => l.kind === "purchase" && l.occurred_on.startsWith(month)).reduce((s, l) => s + l.amount, 0) + extra;
+  const limit = udhaarLimit;
+  const status = taken > limit ? "over" : taken === limit ? "reached" : taken * 100 >= limit * 80 ? "near" : "ok";
+  const left = Math.max(0, limit - taken);
+  const over_by = Math.max(0, taken - limit);
+  const name = monthName(month);
+  const message = {
+    ok: `${money(left)} left of your ${money(limit)} udhaar limit for ${name}.`,
+    near: `You're close to your udhaar limit for ${name}: only ${money(left)} left of ${money(limit)}.`,
+    reached: `You've reached your ${money(limit)} udhaar limit for ${name}.`,
+    over: `You planned ${money(limit)} of udhaar for ${name}. You're now at ${money(taken)}, which is ${money(over_by)} over.`,
+  }[status];
+  return { limit, taken, left, over_by, used_percent: pct(taken, limit) ?? 0, status, message };
+}
+
+function udhaarShop(s: { id: string; name: string }) {
+  const mine = udhaarLines.filter((l) => l.shop_id === s.id);
+  const bought = mine.filter((l) => l.kind === "purchase").reduce((t, l) => t + l.amount, 0);
+  const paid = mine.filter((l) => l.kind === "payment").reduce((t, l) => t + l.amount, 0);
+  return { ...s, bought, paid, balance: bought - paid, entry_count: mine.length, last_on: mine.map((l) => l.occurred_on).sort().at(-1) ?? null };
+}
+
+function udhaarAlert(before: ReturnType<typeof udhaarLimitStatus>, after: ReturnType<typeof udhaarLimitStatus>) {
+  const rank = { ok: 0, near: 1, reached: 2, over: 3 } as Record<string, number>;
+  if (!after) return null;
+  if (rank[after.status] > (before ? rank[before.status] : 0)) return after.message;
+  if (after.status === "over" && (!before || after.over_by > before.over_by)) return after.message;
+  return null;
+}
+
+function udhaarResponse(path: string, method: string, body: Record<string, unknown>): Promise<Response> | null {
+  const parts = path.split("/").slice(3); // after /api/udhaar
+  if (parts.length === 0) {
+    const shops = udhaarShops.map(udhaarShop);
+    const limit = udhaarLimitStatus();
+    return reply({ month: currentMonth(), total_owed: shops.reduce((t, s) => t + Math.max(0, s.balance), 0), taken_this_month: limit?.taken ?? 0, limit, shops });
+  }
+  if (parts[0] === "limit" && method === "PUT") {
+    udhaarLimit = (body.monthly_limit as number | null) ?? null;
+    return reply({ limit: udhaarLimitStatus() });
+  }
+  if (parts[0] === "shops" && parts.length === 1 && method === "POST") {
+    const shop = { id: `u${Date.now()}`, name: String(body.name) };
+    udhaarShops.push(shop);
+    return reply(udhaarShop(shop), 201);
+  }
+  if (parts[0] === "shops" && parts.length === 2) {
+    const shop = udhaarShops.find((s) => s.id === parts[1]);
+    if (!shop) return reply({ detail: "We couldn't find that shop. It may have been deleted." }, 404);
+    if (method === "PUT") {
+      shop.name = String(body.name);
+      return reply(shop);
+    }
+    if (method === "DELETE") {
+      udhaarShops = udhaarShops.filter((s) => s.id !== shop.id);
+      udhaarLines = udhaarLines.filter((l) => l.shop_id !== shop.id);
+      return reply(null, 204);
+    }
+    const entries = udhaarLines.filter((l) => l.shop_id === shop.id).sort((a, b) => b.occurred_on.localeCompare(a.occurred_on) || b.created_at.localeCompare(a.created_at));
+    return reply({ shop: udhaarShop(shop), entries });
+  }
+  if (parts[0] === "shops" && parts[2] === "purchases" && method === "POST") {
+    const before = udhaarLimitStatus();
+    const line: UdhaarLine = { id: `ul${Date.now()}`, shop_id: parts[1], kind: "purchase", amount: Number(body.amount), item: (body.item as string | null) ?? null, occurred_on: String(body.occurred_on), created_at: new Date().toISOString(), edited_at: null, in_money: false };
+    udhaarLines.push(line);
+    const after = udhaarLimitStatus();
+    return reply({ entry: line, limit: after, alert: udhaarAlert(before, after) }, 201);
+  }
+  if (parts[0] === "purchases" && method === "PUT") {
+    const before = udhaarLimitStatus();
+    const line = udhaarLines.find((l) => l.id === parts[1] && l.kind === "purchase");
+    if (!line) return reply({ detail: "We couldn't find that line. It may have been deleted." }, 404);
+    Object.assign(line, { amount: Number(body.amount), item: (body.item as string | null) ?? null, occurred_on: String(body.occurred_on), edited_at: new Date().toISOString() });
+    const after = udhaarLimitStatus();
+    return reply({ entry: line, limit: after, alert: udhaarAlert(before, after) });
+  }
+  if (parts[0] === "shops" && parts[2] === "payments" && method === "POST") {
+    const shop = udhaarShops.find((s) => s.id === parts[1]);
+    const toMoney = body.add_to_money !== false;
+    const id = `ul${Date.now()}`;
+    udhaarLines.push({ id, shop_id: parts[1], kind: "payment", amount: Number(body.amount), item: null, occurred_on: String(body.occurred_on), created_at: new Date().toISOString(), edited_at: null, in_money: toMoney });
+    if (toMoney) rows.push({ id: `m${id}`, kind: "expense", amount: Number(body.amount), occurred_on: String(body.occurred_on), category: String(body.category ?? "groceries"), description: `Udhaar paid: ${shop?.name ?? "shop"}`, notes: null, created_at: new Date().toISOString() });
+    return reply({ id, added_to_money: toMoney }, 201);
+  }
+  if (parts[0] === "entries" && method === "DELETE") {
+    udhaarLines = udhaarLines.filter((l) => l.id !== parts[1]);
+    rows = rows.filter((r) => r.id !== `m${parts[1]}`);
+    return reply(null, 204);
+  }
+  return null;
+}
+
 const reply = (body: unknown, code = 200) =>
   Promise.resolve(new Response(code === 204 ? null : JSON.stringify(body), { status: code, headers: { "Content-Type": "application/json" } }));
 
@@ -238,6 +353,10 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
       aiDecided = true;
     }
     return reply({ enabled: aiEnabled, decided: aiDecided, available: true });
+  }
+  if (path === "/api/udhaar" || path.startsWith("/api/udhaar/")) {
+    const answer = udhaarResponse(path, method, body ?? {});
+    if (answer) return answer;
   }
   if (path === "/api/account/export") {
     return reply({

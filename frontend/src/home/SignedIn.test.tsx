@@ -37,6 +37,7 @@ let aiSettings: { enabled: boolean; decided: boolean; available: boolean };
 let aiCalls: number;
 let aiSaves: unknown[];
 let failAiSave: boolean;
+let udhaarBody: unknown; // what /api/udhaar answers
 
 const AI_READY = {
   status: "ready",
@@ -74,10 +75,13 @@ beforeEach(() => {
   aiCalls = 0;
   aiSaves = [];
   failAiSave = false;
+  udhaarBody = { month: "2026-12", total_owed: 0, taken_this_month: 0, limit: null, shops: [] };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const month = new URL(url, "http://x").searchParams.get("month") ?? new URL(url, "http://x").searchParams.get("end") ?? "";
     const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (url === "/api/profile") return ok(PROFILE);
+    if (url === "/api/udhaar") return ok(udhaarBody);
+    if (url.startsWith("/api/udhaar/shops/")) return ok({ shop: (udhaarBody as { shops: unknown[] }).shops[0], entries: [] });
     if (url.startsWith("/api/dashboard/ai")) {
       aiCalls += 1;
       return ok(aiBody);
@@ -504,4 +508,45 @@ test("the AI switch is hidden when AI is not set up, unless the person has it on
   render(<App />);
   expect(await screen.findByRole("switch", { name: "AI insights" })).toHaveAttribute("aria-checked", "true");
   expect(screen.getByText(/AI isn't available right now/)).toBeInTheDocument();
+});
+
+
+// ---------- Udhaar on Home and in the menu ----------
+
+const UDHAAR_SHOP = { id: "u1", name: "Sharma Kirana", bought: 1500, paid: 0, balance: 1500, entry_count: 6, last_on: "2026-12-02" };
+
+test("Udhaar is in the menu and opens its page", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Rahul" });
+  await user.click(screen.getAllByRole("link", { name: "Udhaar" })[0]);
+  expect(await screen.findByRole("heading", { level: 1, name: "Udhaar" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/udhaar");
+});
+
+test("Home shows what is owed on udhaar and the limit message, with a link", async () => {
+  udhaarBody = {
+    month: "2026-12", total_owed: 1500, taken_this_month: 1500, shops: [UDHAAR_SHOP],
+    limit: { limit: 1000, taken: 1500, left: 0, over_by: 500, used_percent: 150, status: "over", message: "You planned ₹1,000 of udhaar for December. You're now at ₹1,500, which is ₹500 over." },
+  };
+  render(<App />);
+  const card = (await screen.findByRole("heading", { name: "Udhaar" })).closest("section")!;
+  expect(within(card).getByText("₹1,500")).toBeInTheDocument();
+  expect(within(card).getByText(/at 1 shop\. This is not yet counted in your spending/)).toBeInTheDocument();
+  expect(within(card).getByText(/which is ₹500 over/)).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: /Open/ })).toHaveAttribute("href", "/udhaar");
+});
+
+test.each([
+  ["has no shop yet", { month: "2026-12", total_owed: 0, taken_this_month: 0, limit: null, shops: [] }],
+  ["owes nothing and has no limit", { month: "2026-12", total_owed: 0, taken_this_month: 0, limit: null, shops: [{ ...UDHAAR_SHOP, balance: 0, paid: 1500 }] }],
+  ["gets a broken answer", { hello: "world" }],
+])("Home has no Udhaar card when the person %s", async (_name, body) => {
+  udhaarBody = body;
+  insightsBody = [RULE_INSIGHT];
+  render(<App />);
+  expect(await screen.findByText(RULE_INSIGHT.text)).toBeInTheDocument();
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/udhaar", expect.anything()));
+  expect(screen.queryByRole("heading", { name: "Udhaar" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

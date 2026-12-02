@@ -32,6 +32,7 @@ const DOCS: Record<LegalKind, Doc> = {
           "Your account: your email address and the name you ask us to call you. Your password is handled by our login provider and is never visible to us.",
           "Your profile answers: for example your occupation, state, monthly income and expenses, goals and comfort level. Optional questions can be left empty.",
           "What you record: the income and expense entries, the budgets and the savings goals you add yourself.",
+          "Your udhaar notebook, if you use it: the shop names you type, what you bought on credit, what you paid, and any monthly limit you set.",
           "If you turn on AI insights: your choice, the AI-written insights we show you, and a count of how many times a day they were refreshed.",
         ],
       },
@@ -55,7 +56,7 @@ const DOCS: Record<LegalKind, Doc> = {
         points: [
           "If you turn on AI insights, ArthSaathi sends a summary of your numbers to an AI service run by Groq, Inc., which writes the insights and next steps on your Home page.",
           "What is sent: your totals for the month, spending by category, budgets, savings goals (including the names you gave them) and profile answers such as occupation, age range, dependents, usual income and expenses.",
-          "What is never sent: your name, your email address, your state, your notes or the descriptions of individual entries.",
+          "What is never sent: your name, your email address, your state, your notes, the descriptions of individual entries or your udhaar notebook.",
           "Groq processes this in the United States. Groq states that it does not keep this data by default, and may keep limited logs for up to 30 days to fix problems or investigate misuse.",
           "ArthSaathi works out every amount itself and checks the AI's wording against your records before showing it. AI text can still be imperfect, so treat it as a helpful summary, not advice.",
           "You can turn AI insights off at any time in Settings. Turning it off stops the sharing and deletes the AI-written text saved for you.",

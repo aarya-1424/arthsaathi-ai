@@ -1,4 +1,4 @@
-import { Home as HomeIcon, LogOut, Pencil, Plus, Settings, Target, User, Wallet } from "lucide-react";
+import { Home as HomeIcon, LogOut, NotebookPen, Pencil, Plus, Settings, Target, User, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -14,6 +14,7 @@ import { AGE_RANGES, GOALS, INCOME_SOURCES, KNOWLEDGE_LEVELS, OCCUPATIONS, rupee
 import { useDemo } from "../demo/demoContext";
 import { DemoBanner } from "../demo/DemoBanner";
 import { PageLink } from "../demo/PageLink";
+import { UdhaarPage } from "../udhaar/UdhaarPage";
 import { AppShell } from "../ui/AppShell";
 import { Button, Card } from "../ui/components";
 import { LogoMark } from "../ui/Logo";
@@ -21,12 +22,13 @@ import { FullScreen } from "./FullScreen";
 
 /**
  * Everything a signed-in user sees. Loaded only after sign-in, so the landing page stays light.
- * Pages have real addresses: /  /money  /goals  /profile  /profile/edit  /settings
+ * Pages have real addresses: /  /money  /udhaar  /goals  /profile  /profile/edit  /settings
  * (Ask ArthSaathi joins the menu when it is built.)
  */
 const NAV = [
   { to: "/", label: "Home", icon: HomeIcon },
   { to: "/money", label: "My Money", icon: Wallet },
+  { to: "/udhaar", label: "Udhaar", icon: NotebookPen },
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/profile", label: "Profile", icon: User },
 ];
@@ -203,6 +205,7 @@ export default function SignedInApp() {
         <Route path="/" element={<HomePage profile={profile} />} />
         {/* key: pressing "Add entry" while already on this page opens the form again */}
         <Route path="/money" element={<MoneyPage key={location.key} startAdding={adding} />} />
+        <Route path="/udhaar" element={<UdhaarPage />} />
         <Route path="/goals" element={<GoalsPage />} />
         <Route path="/profile" element={<ProfilePage profile={profile} onEdit={() => navigate("/profile/edit")} onSettings={() => navigate("/settings")} />} />
         <Route path="/settings" element={<SettingsPage />} />
