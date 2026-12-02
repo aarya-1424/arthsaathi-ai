@@ -1,3 +1,4 @@
+import { Mic, Square } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { api, ApiError } from "../lib/api";
 import { EXPENSE_CATEGORIES, todayISO } from "../money/types";
@@ -5,6 +6,7 @@ import { rupees } from "../profile/types";
 import { Button, cn, fieldClass } from "../ui/components";
 import { AmountInput, DateField, selectClass } from "../ui/fields";
 import { compareTotals, MAX_UDHAAR, type LimitStatus, type Line, type Shop } from "./types";
+import { parseSpoken, savedVoiceLanguage, saveVoiceLanguage, useVoice, voiceSupported, type VoiceLanguage } from "./voice";
 
 const oops = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
 
@@ -19,6 +21,22 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const ids = { item: useId(), amount: useId(), date: useId() };
+  const [heard, setHeard] = useState("");
+  const [language, setLanguage] = useState<VoiceLanguage>(savedVoiceLanguage);
+  // What was said fills the boxes below. Nothing is saved until the person presses the button.
+  const voice = useVoice((text) => {
+    const spoken = parseSpoken(text);
+    setHeard(text);
+    if (spoken.item) setItem(spoken.item);
+    if (spoken.amount !== null) setAmount(String(spoken.amount));
+    setError(spoken.amount === null ? "I couldn't hear the amount. Please type it." : "");
+  });
+  const canSpeak = !e && voiceSupported();
+
+  function chooseLanguage(next: VoiceLanguage) {
+    setLanguage(next);
+    saveVoiceLanguage(next);
+  }
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -42,6 +60,43 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? "Change item" : "Add item"}>
+      {canSpeak && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-ink-950 p-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label={voice.listening ? "Stop listening" : "Speak instead of typing"}
+              aria-pressed={voice.listening}
+              onClick={() => (voice.listening ? voice.stop() : voice.start(language))}
+              className={cn(
+                "flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition active:scale-95",
+                voice.listening ? "animate-pulse bg-danger text-white" : "bg-accent text-on-accent hover:bg-accent-hover",
+              )}
+            >
+              {voice.listening ? <Square size={20} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
+            </button>
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold" role="status">{voice.listening ? "Listening..." : "Tap and say it"}</p>
+              <p className="text-muted">{language === "hi-IN" ? 'जैसे: "मैगी तीस रुपये"' : 'Like: "Maggi 30 rupees"'}</p>
+            </div>
+          </div>
+          <div className="flex gap-2 text-xs" role="group" aria-label="Language you will speak">
+            {([["en-IN", "English"], ["hi-IN", "हिन्दी / Hinglish"]] as const).map(([value, text]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={language === value}
+                onClick={() => chooseLanguage(value)}
+                className={cn("min-h-8 rounded-full border px-3 transition", language === value ? "border-accent bg-accent/15 font-semibold text-text" : "border-line text-muted hover:text-text")}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          {heard && <p className="text-xs text-muted">I heard: "{heard}". Check the boxes below before you save.</p>}
+          {voice.error && <p role="alert" className="text-sm text-danger">{voice.error}</p>}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5 text-sm">
         <label htmlFor={ids.item}>What did you buy?</label>
         <input id={ids.item} className={fieldClass} value={item} onChange={(ev) => setItem(ev.target.value)} maxLength={120} placeholder="For example: Maggi, tea, rice 2 kg" autoComplete="off" />

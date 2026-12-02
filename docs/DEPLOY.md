@@ -51,5 +51,5 @@ Each person still has to turn AI on themselves (Home asks once; Profile has the 
 
 ## Security built in
 
-- `frontend/vercel.json` sends security headers: a Content Security Policy (only our own files, Supabase and Render are allowed), no framing, no MIME sniffing, a strict referrer policy, and camera/mic/location/payment turned off.
+- `frontend/vercel.json` sends security headers: a Content Security Policy (only our own files, Supabase and Render are allowed), no framing, no MIME sniffing, a strict referrer policy, and camera/location/payment turned off. The microphone is allowed for our own site only (voice input in Udhaar) and never for embedded content.
 - The server hides its `/docs` page in production and only accepts calls from `CORS_ORIGINS`.
