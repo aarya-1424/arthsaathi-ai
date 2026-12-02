@@ -33,6 +33,7 @@ const DOCS: Record<LegalKind, Doc> = {
           "Your profile answers: for example your occupation, state, monthly income and expenses, goals and comfort level. Optional questions can be left empty.",
           "What you record: the income and expense entries, the budgets and the savings goals you add yourself.",
           "Your udhaar notebook, if you use it: the shop names you type, what you bought on credit, what you paid, and any monthly limit you set.",
+          "Voice input in Udhaar is optional. Your phone's browser turns your speech into text (in Chrome this is done by Google's speech service). ArthSaathi receives only that text, and never receives or stores your voice.",
           "If you turn on AI insights: your choice, the AI-written insights we show you, and a count of how many times a day they were refreshed.",
         ],
       },
