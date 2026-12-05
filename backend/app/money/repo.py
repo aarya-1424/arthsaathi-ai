@@ -9,7 +9,7 @@ from app.db import Database, get_db
 
 logger = logging.getLogger("arthsaathi.money")
 
-ENTRY_COLUMNS = "id,kind,amount,occurred_on,category,description,notes,created_at"
+ENTRY_COLUMNS = "id,kind,amount,occurred_on,category,description,notes,created_at,recurring_id"
 LIST_LIMIT = 1000        # entries shown on one page
 SUMMARY_LIMIT = 20000    # far more than any person records in a month
 

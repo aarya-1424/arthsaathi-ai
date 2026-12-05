@@ -11,9 +11,10 @@ export type Entry = {
   description: string | null;
   notes: string | null;
   created_at: string;
+  recurring_id?: string | null; // set when a repeating entry added it
 };
 
-export type EntryInput = Omit<Entry, "id" | "created_at">;
+export type EntryInput = Omit<Entry, "id" | "created_at" | "recurring_id">;
 
 export type BudgetLimit = { category: string; amount: number };
 
