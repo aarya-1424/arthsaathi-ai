@@ -1,4 +1,3 @@
-import { Mic, Square } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { t, tx } from "../i18n";
 import { api, ApiError } from "../lib/api";
@@ -7,7 +6,8 @@ import { rupees } from "../profile/types";
 import { Button, cn, fieldClass } from "../ui/components";
 import { AmountInput, DateField, selectClass } from "../ui/fields";
 import { compareTotals, MAX_UDHAAR, type LimitStatus, type Line, type Shop } from "./types";
-import { parseSpoken, savedVoiceLanguage, saveVoiceLanguage, useVoice, voiceSupported, type VoiceLanguage } from "./voice";
+import { VoicePanel } from "../voice/VoicePanel";
+import { parseSpoken } from "./voice";
 
 const oops = (err: unknown) => (err instanceof ApiError ? err.message : t("Something went wrong. Please try again."));
 
@@ -23,21 +23,15 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
   const [saving, setSaving] = useState(false);
   const ids = { item: useId(), amount: useId(), date: useId() };
   const [heard, setHeard] = useState("");
-  const [language, setLanguage] = useState<VoiceLanguage>(savedVoiceLanguage);
   // What was said fills the boxes below. Nothing is saved until the person presses the button.
-  const voice = useVoice((text) => {
+  function onHeard(text: string) {
     const spoken = parseSpoken(text);
     setHeard(text);
     if (spoken.item) setItem(spoken.item);
     if (spoken.amount !== null) setAmount(String(spoken.amount));
     setError(spoken.amount === null ? t("I couldn't hear the amount. Please type it.") : "");
-  });
-  const canSpeak = !e && voiceSupported();
-
-  function chooseLanguage(next: VoiceLanguage) {
-    setLanguage(next);
-    saveVoiceLanguage(next);
   }
+  const canSpeak = !e;
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -62,41 +56,7 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? t("Change item") : t("Add item")}>
       {canSpeak && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-ink-950 p-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={voice.listening ? t("Stop listening") : t("Speak instead of typing")}
-              aria-pressed={voice.listening}
-              onClick={() => (voice.listening ? voice.stop() : voice.start(language))}
-              className={cn(
-                "flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition active:scale-95",
-                voice.listening ? "animate-pulse bg-danger text-white" : "bg-accent text-on-accent hover:bg-accent-hover",
-              )}
-            >
-              {voice.listening ? <Square size={20} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
-            </button>
-            <div className="min-w-0 text-sm">
-              <p className="font-semibold" role="status">{voice.listening ? t("Listening...") : t("Tap and say it")}</p>
-              <p className="text-muted">{language === "hi-IN" ? 'जैसे: "मैगी तीस रुपये"' : t("Like: \"Maggi 30 rupees\"")}</p>
-            </div>
-          </div>
-          <div className="flex gap-2 text-xs" role="group" aria-label={t("Language you will speak")}>
-            {([["en-IN", "English"], ["hi-IN", "हिन्दी / Hinglish"]] as const).map(([value, text]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={language === value}
-                onClick={() => chooseLanguage(value)}
-                className={cn("min-h-8 rounded-full border px-3 transition", language === value ? "border-accent bg-accent/15 font-semibold text-text" : "border-line text-muted hover:text-text")}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-          {heard && <p className="text-xs text-muted">{t("I heard: \"{heard}\". Check the boxes below before you save.", { heard })}</p>}
-          {voice.error && <p role="alert" className="text-sm text-danger">{voice.error}</p>}
-        </div>
+        <VoicePanel onHeard={onHeard} heard={heard} exampleEnglish={t("Like: \"Maggi 30 rupees\"")} exampleHindi='जैसे: "मैगी तीस रुपये"' />
       )}
       <div className="flex flex-col gap-1.5 text-sm">
         <label htmlFor={ids.item}>{t("What did you buy?")}</label>
