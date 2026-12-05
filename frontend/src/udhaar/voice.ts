@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getLang, t } from "../i18n";
 
 /**
  * Voice input for Udhaar: "Maggi 30 rupees" becomes item "Maggi" and amount 30.
@@ -84,6 +85,7 @@ export function voiceSupported(): boolean {
   return typeof window !== "undefined" && recognitionClass() !== null;
 }
 
+/** English here; shown with t() when the error happens, so it follows the chosen language. */
 const FRIENDLY: Record<string, string> = {
   "not-allowed": "The microphone is blocked. Allow it for this site in your browser, or type instead.",
   "service-not-allowed": "The microphone is blocked. Allow it for this site in your browser, or type instead.",
@@ -116,7 +118,7 @@ export function useVoice(onHeard: (text: string) => void) {
       if (text.trim()) heard.current(text.trim());
     };
     r.onerror = (e) => {
-      if (e.error !== "aborted") setError(FRIENDLY[e.error] ?? "Voice didn't work this time. You can type instead.");
+      if (e.error !== "aborted") setError(FRIENDLY[e.error] ? t(FRIENDLY[e.error]) : t("Voice didn't work this time. You can type instead."));
     };
     r.onend = () => {
       setListening(false);
@@ -129,7 +131,7 @@ export function useVoice(onHeard: (text: string) => void) {
       r.start();
     } catch {
       setListening(false);
-      setError("Voice didn't work this time. You can type instead.");
+      setError(t("Voice didn't work this time. You can type instead."));
     }
   }, []);
 
@@ -140,11 +142,15 @@ export function useVoice(onHeard: (text: string) => void) {
 
 const LANGUAGE_KEY = "arthsaathi.voice-language";
 
+/** The voice language the person chose before. If they never chose, follow the app language. */
 export function savedVoiceLanguage(): VoiceLanguage {
+  const fallback: VoiceLanguage = getLang() === "hi" ? "hi-IN" : "en-IN";
   try {
-    return window.localStorage.getItem(LANGUAGE_KEY) === "hi-IN" ? "hi-IN" : "en-IN";
+    const saved = window.localStorage.getItem(LANGUAGE_KEY);
+    if (saved === "hi-IN" || saved === "en-IN") return saved;
+    return fallback;
   } catch {
-    return "en-IN";
+    return fallback;
   }
 }
 

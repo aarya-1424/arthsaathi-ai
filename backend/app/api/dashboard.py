@@ -9,6 +9,7 @@ from app.ai.client import AIClient, AIError, get_ai_client
 from app.ai.repo import AIRepo, get_ai_repo
 from app.api.goals import PRIORITY_ORDER, with_progress
 from app.config import Settings, get_settings
+from app.i18n import Lang, get_lang
 from app.dashboard import ai_insights
 from app.dashboard.insights import build_actions, build_insights
 from app.db import Database, get_db
@@ -67,6 +68,7 @@ def dashboard(
     goals_repo: Annotated[GoalsRepo, Depends(get_goals_repo)],
     profile: Annotated[dict[str, Any] | None, Depends(get_profile_numbers)],
     today: Annotated[date, Depends(today_in_india)],
+    lang: Annotated[Lang, Depends(get_lang)],
 ) -> dict[str, Any]:
     """Everything the Home page needs, in one request: this month, the trend, goals, insights and next steps."""
     months = month_list(month, TREND_MONTHS)
@@ -86,8 +88,8 @@ def dashboard(
             "reached_count": len(goals) - len(active),
         },
         "profile": profile,
-        "insights": [asdict(i) for i in build_insights(summary, goals, profile, today)],
-        "actions": [asdict(a) for a in build_actions(summary, goals, profile)],
+        "insights": [asdict(i) for i in build_insights(summary, goals, profile, today, lang)],
+        "actions": [asdict(a) for a in build_actions(summary, goals, profile, lang)],
     }
 
 
@@ -101,6 +103,7 @@ def ai_dashboard(
     ai: Annotated[AIClient | None, Depends(get_ai_client)],
     settings: Annotated[Settings, Depends(get_settings)],
     today: Annotated[date, Depends(today_in_india)],
+    lang: Annotated[Lang, Depends(get_lang)],
 ) -> dict[str, Any]:
     """Insights and next steps written by AI for this person, from facts our own code worked out.
 
@@ -128,7 +131,7 @@ def ai_dashboard(
 
     def answer(payload: Any, generated_at: str | None, otherwise: str) -> dict[str, Any]:
         # Saved text is checked again against today's numbers, so anything out of date is dropped.
-        insights, actions = ai_insights.validate(payload, facts)
+        insights, actions = ai_insights.validate(payload, facts, lang=lang)
         if not insights:
             return {"status": otherwise}
         return {"status": "ready", **ai_insights.as_payload(insights, actions), "generated_at": generated_at}
@@ -139,7 +142,7 @@ def ai_dashboard(
     if ai is None:
         return saved_or("unavailable")
 
-    digest = ai_insights.facts_hash(facts, ai.model)
+    digest = ai_insights.facts_hash(facts, ai.model, lang)
     if saved and saved["facts_hash"] == digest:
         return saved_or("unavailable")  # same numbers as before: no new AI request
 
@@ -147,14 +150,14 @@ def ai_dashboard(
         return saved_or("limit")
 
     def ask(prompt: str) -> Any:
-        return ai.complete_json(system=ai_insights.SYSTEM_PROMPT, user=prompt, schema_name="dashboard_insights", schema=ai_insights.OUTPUT_SCHEMA)
+        return ai.complete_json(system=ai_insights.system_prompt(lang), user=prompt, schema_name="dashboard_insights", schema=ai_insights.OUTPUT_SCHEMA)
 
     try:
         raw = ask(ai_insights.user_prompt(facts))
     except AIError:
         return saved_or("unavailable")
     check = ai_insights.Checker(facts)
-    insights, actions = ai_insights.validate(raw, facts, check)
+    insights, actions = ai_insights.validate(raw, facts, check, lang=lang)
     # Counts and reasons only. What the AI wrote is never logged.
     logger.info("AI insights: kept %d, dropped %s", len(insights), check.reason_counts() or "none")
 
@@ -163,7 +166,7 @@ def ai_dashboard(
         try:
             raw2 = ask(ai_insights.retry_prompt(facts, check.rejected))
             check2 = ai_insights.Checker(facts)
-            insights2, actions2 = ai_insights.validate(raw2, facts, check2)
+            insights2, actions2 = ai_insights.validate(raw2, facts, check2, lang=lang)
             logger.info("AI insights retry: kept %d, dropped %s", len(insights2), check2.reason_counts() or "none")
             if len(insights2) > len(insights):
                 insights, actions = insights2, actions2 or actions

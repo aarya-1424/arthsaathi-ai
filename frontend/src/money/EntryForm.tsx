@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { Button, cn, fieldClass } from "../ui/components";
 import { AmountInput, DateField, selectClass } from "../ui/fields";
@@ -28,11 +29,11 @@ export function EntryForm(props: { editing?: Entry; defaultDate: string; onSaved
     ev.preventDefault();
     if (saving) return;
     const value = Number(amount);
-    if (!amount || value <= 0) return setError("Please enter an amount more than ₹0.");
-    if (value > MAX_ENTRY) return setError("That amount looks too large. Please check it.");
-    if (!category) return setError("Please choose a category.");
-    if (!date) return setError("Please choose a date.");
-    if (date > today) return setError("The date can't be in the future.");
+    if (!amount || value <= 0) return setError(t("Please enter an amount more than ₹0."));
+    if (value > MAX_ENTRY) return setError(t("That amount looks too large. Please check it."));
+    if (!category) return setError(t("Please choose a category."));
+    if (!date) return setError(t("Please choose a date."));
+    if (date > today) return setError(t("The date can't be in the future."));
     setError("");
     setSaving(true);
     const body: EntryInput = {
@@ -43,7 +44,7 @@ export function EntryForm(props: { editing?: Entry; defaultDate: string; onSaved
       await api(e ? `/transactions/${e.id}` : "/transactions", { method: e ? "PUT" : "POST", body });
       props.onSaved();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : t("Something went wrong. Please try again."));
       setSaving(false);
     }
   }
@@ -62,47 +63,47 @@ export function EntryForm(props: { editing?: Entry; defaultDate: string; onSaved
   );
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? "Change entry" : "Add entry"}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? t("Change entry") : t("Add entry")}>
       <fieldset className="flex gap-1 rounded-full border border-line bg-ink-950 p-1">
-        <legend className="sr-only">Money in or out?</legend>
-        {toggle("expense", "I spent")}
-        {toggle("income", "I received")}
+        <legend className="sr-only">{t("Money in or out?")}</legend>
+        {toggle("expense", t("I spent"))}
+        {toggle("income", t("I received"))}
       </fieldset>
 
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.amount}>Amount</label>
+        <label htmlFor={ids.amount}>{t("Amount")}</label>
         <AmountInput id={ids.amount} value={amount} onChange={setAmount} placeholder="0" className="min-h-14 text-2xl font-semibold" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={ids.category}>Category</label>
+          <label htmlFor={ids.category}>{t("Category")}</label>
           <select id={ids.category} className={selectClass} value={category} onChange={(ev) => setCategory(ev.target.value)}>
-            <option value="">Choose one</option>
-            {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            <option value="">{t("Choose one")}</option>
+            {categories.map((c) => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={ids.date}>Date</label>
+          <label htmlFor={ids.date}>{t("Date")}</label>
           <DateField id={ids.date} value={date} max={today} min="2000-01-01" onChange={setDate} />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.description}>What was it for? <span className="text-muted">(optional)</span></label>
-        <input id={ids.description} className={fieldClass} maxLength={120} value={description} placeholder="Lunch with friends" onChange={(ev) => setDescription(ev.target.value)} />
+        <label htmlFor={ids.description}>{t("What was it for?")} <span className="text-muted">{t("(optional)")}</span></label>
+        <input id={ids.description} className={fieldClass} maxLength={120} value={description} placeholder={t("Lunch with friends")} onChange={(ev) => setDescription(ev.target.value)} />
       </div>
 
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.notes}>Notes <span className="text-muted">(optional)</span></label>
+        <label htmlFor={ids.notes}>{t("Notes")} <span className="text-muted">{t("(optional)")}</span></label>
         <textarea id={ids.notes} className={`${fieldClass} py-2.5`} maxLength={500} rows={2} value={notes} onChange={(ev) => setNotes(ev.target.value)} />
       </div>
 
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2 pt-1">
-        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+        <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>
         <Button type="submit" variant="primary" disabled={saving} className="flex-1">
-          {saving ? "Saving..." : e ? "Save changes" : "Add"}
+          {saving ? t("Saving...") : e ? t("Save changes") : t("Add")}
         </Button>
       </div>
     </form>

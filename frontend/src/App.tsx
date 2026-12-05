@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { FullScreen } from "./app/FullScreen";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { NewPasswordScreen } from "./auth/AuthScreen";
+import { t } from "./i18n";
 import { Landing } from "./landing/Landing";
 import { LegalPage } from "./legal/LegalPage";
 import { authConfigured } from "./lib/supabase";
@@ -27,7 +28,7 @@ function Gate() {
   if (!authConfigured) {
     return (
       <FullScreen>
-        <p role="alert">Login is not set up yet. Add the Supabase settings to frontend/.env.local.</p>
+        <p role="alert">{t("Login is not set up yet. Add the Supabase settings to frontend/.env.local.")}</p>
       </FullScreen>
     );
   }

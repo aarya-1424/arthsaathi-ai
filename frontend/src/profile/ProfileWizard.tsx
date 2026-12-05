@@ -8,6 +8,8 @@ import { supabase } from "../lib/supabase";
 import { Button, Card, cn, fieldClass, GlowBackground } from "../ui/components";
 import { AmountInput, selectClass } from "../ui/fields";
 import { Logo } from "../ui/Logo";
+import { t } from "../i18n";
+import { LanguageToggle } from "../i18n/LanguageToggle";
 import {
   AGE_RANGES, amountChoices, GOALS, INCOME_SOURCES, KNOWLEDGE_LEVELS, MAX_MONTHLY, OCCUPATIONS, STATES, rupees,
   type MoneyField, type Profile, type ProfileUpdate,
@@ -91,15 +93,15 @@ function toUpdate(f: Form): ProfileUpdate {
 
 /** Returns a message if this step is not ready yet, or "" if it's fine. */
 export function checkStep(step: number, f: Form): string {
-  if (step === 0 && !f.occupation) return "Please tell us what you do.";
+  if (step === 0 && !f.occupation) return t("Please tell us what you do.");
   if (step === 1) {
-    if (f.monthly_income === "") return "Please enter your monthly income. Enter 0 if you have none.";
-    if (f.monthly_expenses === "") return "Please enter your approximate monthly expenses.";
+    if (f.monthly_income === "") return t("Please enter your monthly income. Enter 0 if you have none.");
+    if (f.monthly_expenses === "") return t("Please enter your approximate monthly expenses.");
     const money = [f.monthly_income, f.monthly_expenses, f.monthly_savings, f.monthly_emi];
-    if (money.some((v) => v !== "" && Number(v) > MAX_MONTHLY)) return "That amount looks too large. Please check it.";
-    if (f.dependents !== "" && Number(f.dependents) > 20) return "Please enter 20 or fewer dependents.";
+    if (money.some((v) => v !== "" && Number(v) > MAX_MONTHLY)) return t("That amount looks too large. Please check it.");
+    if (f.dependents !== "" && Number(f.dependents) > 20) return t("Please enter 20 or fewer dependents.");
   }
-  if (step === 3 && !f.knowledge_level) return "Please choose the option that fits you best.";
+  if (step === 3 && !f.knowledge_level) return t("Please choose the option that fits you best.");
   return "";
 }
 
@@ -114,7 +116,7 @@ export function ProfileWizard(props: {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const last = step === STEPS.length - 1;
-  const heading = props.mode === "onboarding" ? "Let's set up ArthSaathi for you" : "Edit your profile";
+  const heading = props.mode === "onboarding" ? t("Let's set up ArthSaathi for you") : t("Edit your profile");
 
   const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const toggleGoal = (g: string) =>
@@ -131,7 +133,7 @@ export function ProfileWizard(props: {
     try {
       props.onSaved(await api<Profile>("/profile", { method: "PUT", body: toUpdate(form) }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : t("Something went wrong. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -154,15 +156,16 @@ export function ProfileWizard(props: {
                 onClick={() => void supabase.auth.signOut()}
                 className="-ml-2 flex min-h-10 items-center gap-2 rounded-full px-2 text-sm text-muted transition hover:bg-ink-850 hover:text-text"
               >
-                <ArrowLeft size={18} aria-hidden="true" />Back to home page
+                <ArrowLeft size={18} aria-hidden="true" />{t("Back to home page")}
               </button>
-              <p className="mt-1 text-xs text-muted">This signs you out. Your account stays, and you can finish this later.</p>
+              <p className="mt-1 text-xs text-muted">{t("This signs you out. Your account stays, and you can finish this later.")}</p>
             </div>
           )}
+          <LanguageToggle className="self-start" />
           <Logo size={34} />
           <div>
             <h2 className="text-xl font-semibold tracking-tight">{heading}</h2>
-            <p className="mt-1 text-sm text-muted">Step {step + 1} of {STEPS.length}</p>
+            <p className="mt-1 text-sm text-muted">{t("Step {step} of {total}", { step: step + 1, total: STEPS.length })}</p>
           </div>
           <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
             {STEPS.map((s, i) => (
@@ -183,8 +186,8 @@ export function ProfileWizard(props: {
                     {done ? <Check size={16} aria-hidden="true" /> : i + 1}
                   </span>
                   <span className="flex flex-col">
-                    <span className={cn("text-sm font-semibold", !current && !done && "text-muted")}>{s.title}</span>
-                    <span className="text-xs text-muted">{s.hint}</span>
+                    <span className={cn("text-sm font-semibold", !current && !done && "text-muted")}>{t(s.title)}</span>
+                    <span className="text-xs text-muted">{t(s.hint)}</span>
                   </span>
                 </li>
               );
@@ -192,26 +195,26 @@ export function ProfileWizard(props: {
           </ol>
           <p className="hidden items-start gap-2 text-xs text-muted lg:flex">
             <Lock size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-            Only you can see these answers. You can change them any time.
+            {t("Only you can see these answers. You can change them any time.")}
           </p>
         </aside>
 
         <Card key={step} className="pop-in p-5 sm:p-8">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{STEPS[step].title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t(STEPS[step].title)}</h1>
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-6" noValidate>
             {step === 0 && (
               <>
-                <TextInput label="What should we call you?" value={form.display_name} maxLength={80} onChange={set("display_name")} />
+                <TextInput label={t("What should we call you?")} value={form.display_name} maxLength={80} onChange={set("display_name")} />
                 <CardChoice
-                  label="What do you do?"
+                  label={t("What do you do?")}
                   columns="sm:grid-cols-3"
-                  options={OCCUPATIONS.map((o) => ({ ...o, icon: OCCUPATION_ICONS[o.value] }))}
+                  options={OCCUPATIONS.map((o) => ({ ...o, label: t(o.label), icon: OCCUPATION_ICONS[o.value] }))}
                   value={form.occupation}
                   onChange={set("occupation")}
                 />
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Select label="Your age range" optional options={AGE_RANGES} value={form.age_range} onChange={set("age_range")} />
-                  <Select label="Your state" optional hint="Helps us find government schemes for you later." options={STATES.map((s) => ({ value: s, label: s }))} value={form.state} onChange={set("state")} />
+                  <Select label={t("Your age range")} optional options={AGE_RANGES.map((o) => ({ ...o, label: t(o.label) }))} value={form.age_range} onChange={set("age_range")} />
+                  <Select label={t("Your state")} optional hint={t("Helps us find government schemes for you later.")} options={STATES.map((s) => ({ value: s, label: s }))} value={form.state} onChange={set("state")} />
                 </div>
               </>
             )}
@@ -221,22 +224,22 @@ export function ProfileWizard(props: {
                 <div className="flex gap-3 rounded-2xl border border-accent/25 bg-accent/[0.07] p-4 text-sm">
                   <ShieldCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
                   <div>
-                    <p>We use these numbers only to give you advice that fits your life. Rough amounts are fine.</p>
-                    <p className="mt-1 font-semibold">We will never ask for your bank password, UPI PIN, OTP or card PIN.</p>
+                    <p>{t("We use these numbers only to give you advice that fits your life. Rough amounts are fine.")}</p>
+                    <p className="mt-1 font-semibold">{t("We will never ask for your bank password, UPI PIN, OTP or card PIN.")}</p>
                   </div>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Money label="Monthly income (or pocket money)" choices={amountChoices("monthly_income" as MoneyField, form.occupation)} value={form.monthly_income} onChange={set("monthly_income")} />
-                  <Select label="Where does it come from?" optional options={INCOME_SOURCES} value={form.income_source} onChange={set("income_source")} />
-                  <Money label="Monthly expenses (approximate)" choices={amountChoices("monthly_expenses" as MoneyField, form.occupation)} value={form.monthly_expenses} onChange={set("monthly_expenses")} />
-                  <Money label="How much do you save each month?" optional choices={amountChoices("monthly_savings" as MoneyField, form.occupation)} value={form.monthly_savings} onChange={set("monthly_savings")} />
-                  <Money label="Loan EMIs each month" optional choices={amountChoices("monthly_emi" as MoneyField, form.occupation)} value={form.monthly_emi} onChange={set("monthly_emi")} />
-                  <TextInput label="People who depend on you financially" optional digitsOnly maxLength={2} value={form.dependents} onChange={set("dependents")} />
-                  <Money label="Savings kept aside for emergencies" optional choices={amountChoices("emergency_fund" as MoneyField, form.occupation)} value={form.emergency_fund} onChange={set("emergency_fund")} max={11} />
+                  <Money label={t("Monthly income (or pocket money)")} choices={amountChoices("monthly_income" as MoneyField, form.occupation)} value={form.monthly_income} onChange={set("monthly_income")} />
+                  <Select label={t("Where does it come from?")} optional options={INCOME_SOURCES.map((o) => ({ ...o, label: t(o.label) }))} value={form.income_source} onChange={set("income_source")} />
+                  <Money label={t("Monthly expenses (approximate)")} choices={amountChoices("monthly_expenses" as MoneyField, form.occupation)} value={form.monthly_expenses} onChange={set("monthly_expenses")} />
+                  <Money label={t("How much do you save each month?")} optional choices={amountChoices("monthly_savings" as MoneyField, form.occupation)} value={form.monthly_savings} onChange={set("monthly_savings")} />
+                  <Money label={t("Loan EMIs each month")} optional choices={amountChoices("monthly_emi" as MoneyField, form.occupation)} value={form.monthly_emi} onChange={set("monthly_emi")} />
+                  <TextInput label={t("People who depend on you financially")} optional digitsOnly maxLength={2} value={form.dependents} onChange={set("dependents")} />
+                  <Money label={t("Savings kept aside for emergencies")} optional choices={amountChoices("emergency_fund" as MoneyField, form.occupation)} value={form.emergency_fund} onChange={set("emergency_fund")} max={11} />
                 </div>
                 {overIncome && (
                   <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
-                    Your expenses, savings and EMIs add up to more than your income. That's okay. You can adjust these any time.
+                    {t("Your expenses, savings and EMIs add up to more than your income. That's okay. You can adjust these any time.")}
                   </p>
                 )}
               </>
@@ -244,7 +247,7 @@ export function ProfileWizard(props: {
 
             {step === 2 && (
               <fieldset className="flex flex-col gap-3">
-                <legend className="mb-3 text-sm text-muted">What would you like help with? Pick any.</legend>
+                <legend className="mb-3 text-sm text-muted">{t("What would you like help with? Pick any.")}</legend>
                 <div className="flex flex-wrap gap-2">
                   {GOALS.map((g) => {
                     const Icon = GOAL_ICONS[g.value] ?? Sparkles;
@@ -258,22 +261,22 @@ export function ProfileWizard(props: {
                         )}>
                         <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleGoal(g.value)} />
                         <Icon size={16} aria-hidden="true" className={on ? "text-accent" : undefined} />
-                        {g.label}
+                        {t(g.label)}
                       </label>
                     );
                   })}
                 </div>
                 {form.goals.includes("other") && (
-                  <TextInput label="Tell us your goal" maxLength={100} value={form.other_goal} onChange={set("other_goal")} />
+                  <TextInput label={t("Tell us your goal")} maxLength={100} value={form.other_goal} onChange={set("other_goal")} />
                 )}
               </fieldset>
             )}
 
             {step === 3 && (
               <CardChoice
-                label="How comfortable are you with money topics?"
+                label={t("How comfortable are you with money topics?")}
                 columns="sm:grid-cols-2"
-                options={KNOWLEDGE_LEVELS.map((k) => ({ value: k.value, label: k.label, hint: k.hint, icon: KNOWLEDGE_ICONS[k.value] }))}
+                options={KNOWLEDGE_LEVELS.map((k) => ({ value: k.value, label: t(k.label), hint: t(k.hint), icon: KNOWLEDGE_ICONS[k.value] }))}
                 value={form.knowledge_level}
                 onChange={set("knowledge_level")}
               />
@@ -284,12 +287,12 @@ export function ProfileWizard(props: {
             <div className="flex gap-3 border-t border-line pt-5">
               {step > 0 && (
                 <Button variant="ghost" onClick={() => { setError(""); setStep(step - 1); }}>
-                  <ArrowLeft size={16} aria-hidden="true" />Back
+                  <ArrowLeft size={16} aria-hidden="true" />{t("Back")}
                 </Button>
               )}
-              {step === 0 && props.onCancel && <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>}
+              {step === 0 && props.onCancel && <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>}
               <Button type="submit" variant="primary" disabled={saving} className="ml-auto min-w-36">
-                {saving ? "Saving..." : last ? (props.mode === "onboarding" ? "Finish" : "Save changes") : "Next"}
+                {saving ? t("Saving...") : last ? (props.mode === "onboarding" ? t("Finish") : t("Save changes")) : t("Next")}
                 {!saving && !last && <ArrowRight size={16} aria-hidden="true" />}
               </Button>
             </div>
@@ -304,7 +307,7 @@ function Field(props: { id: string; label: string; optional?: boolean; hint?: st
   return (
     <div className="flex flex-col gap-1.5 text-sm">
       <label htmlFor={props.id}>
-        {props.label} {props.optional && <span className="text-muted">(optional)</span>}
+        {props.label} {props.optional && <span className="text-muted">{t("(optional)")}</span>}
       </label>
       {props.children}
       {props.hint && <span className="text-xs text-muted">{props.hint}</span>}
@@ -349,16 +352,16 @@ function Money(props: { label: string; optional?: boolean; choices: number[]; va
           props.onChange(v === OTHER ? "" : v);
         }}
       >
-        <option value="">{props.optional ? "Prefer not to say" : "Choose an amount"}</option>
+        <option value="">{props.optional ? t("Prefer not to say") : t("Choose an amount")}</option>
         {props.choices.map((n) => (
-          <option key={n} value={String(n)}>{n === 0 ? "None (₹0)" : rupees(n)}</option>
+          <option key={n} value={String(n)}>{n === 0 ? t("None (₹0)") : rupees(n)}</option>
         ))}
-        <option value={OTHER}>Other amount: type it</option>
+        <option value={OTHER}>{t("Other amount: type it")}</option>
       </select>
       {typing && (
         <AmountInput
-          aria-label={`${props.label}: exact amount`}
-          placeholder="Type the amount"
+          aria-label={t("{label}: exact amount", { label: props.label })}
+          placeholder={t("Type the amount")}
           autoFocus
           value={props.value}
           onChange={props.onChange}
@@ -374,7 +377,7 @@ function Select(props: { label: string; optional?: boolean; hint?: string; optio
   return (
     <Field id={id} label={props.label} optional={props.optional} hint={props.hint}>
       <select id={id} className={selectClass} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">{props.optional ? "Prefer not to say" : "Choose one"}</option>
+        <option value="">{props.optional ? t("Prefer not to say") : t("Choose one")}</option>
         {props.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </Field>

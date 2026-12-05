@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes } from "react";
+import { locale, t } from "../i18n";
 import { cn, fieldClass } from "./components";
 
 /** Dropdowns: same look as other fields, with our own arrow instead of the browser's. */
@@ -35,7 +36,7 @@ export function AmountInput({
 export function longDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return "";
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**
@@ -67,7 +68,7 @@ export function DateField({ value, onChange, className, ...rest }: { value: stri
       {/* At rest we show our own text, so an empty box never shows the browser's "mm/dd/yyyy". */}
       {!editing && (
         <span aria-hidden="true" className={cn("pointer-events-none absolute top-1/2 left-3 -translate-y-1/2", !value && "text-muted/70")}>
-          {value ? longDate(value) : "Choose a date"}
+          {value ? longDate(value) : t("Choose a date")}
         </span>
       )}
     </span>

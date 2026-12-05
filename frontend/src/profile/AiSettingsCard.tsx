@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchAiSettings, saveAiSettings, type AiSettings } from "../home/aiInsights";
+import { t } from "../i18n";
 import { Card, cn } from "../ui/components";
 
 /** The on/off switch for AI-written insights (on the Settings page). Off means nothing about the person is sent to the AI. */
@@ -25,7 +26,7 @@ export function AiSettingsCard() {
     setError("");
     saveAiSettings(!settings.enabled)
       .then(setSettings)
-      .catch(() => setError("We couldn't save your choice. Please try again."))
+      .catch(() => setError(t("We couldn't save your choice. Please try again.")))
       .finally(() => setBusy(false));
   };
 
@@ -38,10 +39,10 @@ export function AiSettingsCard() {
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><Sparkles size={18} aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
-          <h2 id="ai-setting-title" className="font-semibold">AI insights</h2>
+          <h2 id="ai-setting-title" className="font-semibold">{t("AI insights")}</h2>
           <p id="ai-setting-help" className="mt-1 text-sm text-muted">
-            Lets AI write the insights and next steps on your Home page from your totals, budgets, goals and profile answers.
-            Your name, email and state are never sent. Turning this off also deletes the AI text saved for you.
+            {t("Lets AI write the insights and next steps on your Home page from your totals, budgets, goals and profile answers.")}{" "}
+            {t("Your name, email and state are never sent. Turning this off also deletes the AI text saved for you.")}
           </p>
         </div>
         <button
@@ -61,8 +62,8 @@ export function AiSettingsCard() {
         </button>
       </div>
       <p role="status" className="text-xs text-muted">
-        {on ? "On" : "Off"}
-        {on && !settings.available && " · AI isn't available right now, so you'll see ArthSaathi's standard insights."}
+        {on ? t("On") : t("Off")}
+        {on && !settings.available && ` · ${t("AI isn't available right now, so you'll see ArthSaathi's standard insights.")}`}
       </p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </Card>

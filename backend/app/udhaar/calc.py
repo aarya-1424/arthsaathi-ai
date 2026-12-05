@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Iterable, Literal
 
 from app.dashboard.insights import inr, month_name
+from app.i18n import Lang, tr
 from app.money.calc import percent
 
 NEAR_LIMIT_PERCENT = 80  # "close to the limit" from 80% used (₹800 of a ₹1,000 limit)
@@ -60,7 +61,7 @@ class LimitStatus:
     message: str
 
 
-def limit_status(limit: int | None, taken: int, month: str) -> LimitStatus | None:
+def limit_status(limit: int | None, taken: int, month: str, lang: Lang = "en") -> LimitStatus | None:
     """How this month's credit compares with the limit the person set. None when no limit is set."""
     if not limit or limit <= 0:
         return None
@@ -73,13 +74,13 @@ def limit_status(limit: int | None, taken: int, month: str) -> LimitStatus | Non
     else:
         status = "ok"
     left, over_by = max(0, limit - taken), max(0, taken - limit)
-    name = month_name(month)
-    message = {
-        "ok": f"{inr(left)} left of your {inr(limit)} udhaar limit for {name}.",
-        "near": f"You're close to your udhaar limit for {name}: only {inr(left)} left of {inr(limit)}.",
-        "reached": f"You've reached your {inr(limit)} udhaar limit for {name}.",
-        "over": f"You planned {inr(limit)} of udhaar for {name}. You're now at {inr(taken)}, which is {inr(over_by)} over.",
+    english = {
+        "ok": "{left} left of your {limit} udhaar limit for {month}.",
+        "near": "You're close to your udhaar limit for {month}: only {left} left of {limit}.",
+        "reached": "You've reached your {limit} udhaar limit for {month}.",
+        "over": "You planned {limit} of udhaar for {month}. You're now at {taken}, which is {over} over.",
     }[status]
+    message = tr(english, lang, left=inr(left), limit=inr(limit), month=month_name(month, lang), taken=inr(taken), over=inr(over_by))
     return LimitStatus(limit, taken, left, over_by, percent(taken, limit) or 0.0, status, message)
 
 

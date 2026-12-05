@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-r
 import { useAuth } from "../auth/AuthProvider";
 import { GoalsPage } from "../goals/GoalsPage";
 import { HomePage } from "../home/HomePage";
+import { t } from "../i18n";
 import { SaathiPanel } from "../home/SaathiPanel";
 import { api, ApiError } from "../lib/api";
 import { supabase } from "../lib/supabase";
@@ -33,8 +34,11 @@ const NAV = [
   { to: "/profile", label: "Profile", icon: User },
 ];
 
+/** The label for a saved answer, in the language in use (labels are kept in English in the option lists). */
 function label(list: { value: string; label: string }[], value: string | null): string | null {
-  return value ? list.find((o) => o.value === value)?.label ?? value : null;
+  if (!value) return null;
+  const found = list.find((o) => o.value === value)?.label;
+  return found ? t(found) : value;
 }
 
 /** Signs out. In the demo, "signing out" means leaving the demo. */
@@ -49,37 +53,37 @@ function ProfilePage({ profile, onEdit, onSettings }: { profile: Profile; onEdit
   const demo = useDemo();
   const f = profile.financial!;
   const rows: [string, string | null][] = [
-    ["Name", profile.display_name],
-    ["Email", session?.user.email ?? null],
-    ["Occupation", label(OCCUPATIONS, f.occupation)],
-    ["Age range", label(AGE_RANGES, f.age_range)],
-    ["State", f.state],
-    ["Monthly income", rupees(f.monthly_income)],
-    ["Income from", label(INCOME_SOURCES, f.income_source)],
-    ["Monthly expenses", rupees(f.monthly_expenses)],
-    ["Monthly savings", f.monthly_savings !== null ? rupees(f.monthly_savings) : null],
-    ["Loan EMIs", f.monthly_emi !== null ? rupees(f.monthly_emi) : null],
-    ["Dependents", f.dependents !== null ? String(f.dependents) : null],
-    ["Emergency savings", f.emergency_fund !== null ? rupees(f.emergency_fund) : null],
-    ["Comfort with money", label(KNOWLEDGE_LEVELS, f.knowledge_level)],
+    [t("Name"), profile.display_name],
+    [t("Email"), session?.user.email ?? null],
+    [t("Occupation"), label(OCCUPATIONS, f.occupation)],
+    [t("Age range"), label(AGE_RANGES, f.age_range)],
+    [t("State"), f.state],
+    [t("Monthly income"), rupees(f.monthly_income)],
+    [t("Income from"), label(INCOME_SOURCES, f.income_source)],
+    [t("Monthly expenses"), rupees(f.monthly_expenses)],
+    [t("Monthly savings"), f.monthly_savings !== null ? rupees(f.monthly_savings) : null],
+    [t("Loan EMIs"), f.monthly_emi !== null ? rupees(f.monthly_emi) : null],
+    [t("Dependents"), f.dependents !== null ? String(f.dependents) : null],
+    [t("Emergency savings"), f.emergency_fund !== null ? rupees(f.emergency_fund) : null],
+    [t("Comfort with money"), label(KNOWLEDGE_LEVELS, f.knowledge_level)],
   ];
   const goals = f.goals.map((g) => (g === "other" && f.other_goal ? f.other_goal : label(GOALS, g)));
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Your profile</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">{t("Your profile")}</h1>
       <Card className="flex flex-col gap-1">
         <dl className="grid gap-x-6 sm:grid-cols-2">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-line py-3 text-sm">
               <dt className="text-muted">{k}</dt>
-              <dd className="text-right">{v ?? <span className="text-muted">Not shared</span>}</dd>
+              <dd className="text-right">{v ?? <span className="text-muted">{t("Not shared")}</span>}</dd>
             </div>
           ))}
         </dl>
         {goals.length > 0 && (
           <div className="pt-3 text-sm">
-            <p className="mb-2 text-muted">Goals</p>
+            <p className="mb-2 text-muted">{t("Goals")}</p>
             <div className="flex flex-wrap gap-2">
               {goals.map((g) => <span key={g} className="rounded-full border border-line bg-ink-800 px-3 py-1">{g}</span>)}
             </div>
@@ -87,14 +91,14 @@ function ProfilePage({ profile, onEdit, onSettings }: { profile: Profile; onEdit
         )}
       </Card>
       <div className="flex flex-wrap gap-3">
-        <Button variant="primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Edit my profile</Button>
-        <Button onClick={onSettings}><Settings size={16} aria-hidden="true" />Settings</Button>
-        <Button variant="ghost" onClick={signOut}><LogOut size={16} aria-hidden="true" />{demo ? "Leave demo" : "Sign out"}</Button>
+        <Button variant="primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />{t("Edit my profile")}</Button>
+        <Button onClick={onSettings}><Settings size={16} aria-hidden="true" />{t("Settings")}</Button>
+        <Button variant="ghost" onClick={signOut}><LogOut size={16} aria-hidden="true" />{demo ? t("Leave demo") : t("Sign out")}</Button>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <PageLink to="/privacy" className="underline-offset-4 hover:text-text hover:underline">Privacy</PageLink>
-        <PageLink to="/terms" className="underline-offset-4 hover:text-text hover:underline">Terms</PageLink>
-        <PageLink to="/disclaimer" className="underline-offset-4 hover:text-text hover:underline">Disclaimer</PageLink>
+        <PageLink to="/privacy" className="underline-offset-4 hover:text-text hover:underline">{t("Privacy")}</PageLink>
+        <PageLink to="/terms" className="underline-offset-4 hover:text-text hover:underline">{t("Terms")}</PageLink>
+        <PageLink to="/disclaimer" className="underline-offset-4 hover:text-text hover:underline">{t("Disclaimer")}</PageLink>
       </p>
     </div>
   );
@@ -110,7 +114,7 @@ function SlowHint() {
   if (!show) return null;
   return (
     <p role="status" className="max-w-xs text-sm text-muted">
-      Waking up the server. The first visit after a break can take up to a minute.
+      {t("Waking up the server. The first visit after a break can take up to a minute.")}
     </p>
   );
 }
@@ -119,10 +123,10 @@ function AccountBox({ name }: { name: string | null }) {
   const { session } = useAuth();
   const signOut = useSignOut();
   const demo = useDemo();
-  const display = name || session?.user.email?.split("@")[0] || "You";
+  const display = name || session?.user.email?.split("@")[0] || t("You");
   return (
     <div className="flex items-center gap-3">
-      <Link to="/profile" aria-label={`${display}, view profile`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition hover:bg-ink-850">
+      <Link to="/profile" aria-label={t("{name}, view profile", { name: display })} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition hover:bg-ink-850">
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-800 font-semibold text-text">
           {display.slice(0, 1).toUpperCase()}
         </span>
@@ -131,7 +135,7 @@ function AccountBox({ name }: { name: string | null }) {
           <span className="block truncate text-xs text-muted">{session?.user.email}</span>
         </span>
       </Link>
-      <button type="button" aria-label={demo ? "Leave demo" : "Sign out"} onClick={signOut} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-850 hover:text-danger">
+      <button type="button" aria-label={demo ? t("Leave demo") : t("Sign out")} onClick={signOut} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-850 hover:text-danger">
         <LogOut size={18} aria-hidden="true" />
       </button>
     </div>
@@ -149,7 +153,7 @@ export default function SignedInApp() {
     setError("");
     api<Profile>("/profile")
       .then(setProfile)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again."));
+      .catch((e) => setError(e instanceof ApiError ? e.message : t("Something went wrong. Please try again.")));
   }, []);
 
   useEffect(load, [load]);
@@ -162,7 +166,7 @@ export default function SignedInApp() {
     return (
       <FullScreen>
         <p role="alert">{error}</p>
-        <Button onClick={load}>Try again</Button>
+        <Button onClick={load}>{t("Try again")}</Button>
       </FullScreen>
     );
   }
@@ -170,7 +174,7 @@ export default function SignedInApp() {
     return (
       <FullScreen>
         <LogoMark size={44} />
-        <p className="text-muted">Loading your profile...</p>
+        <p className="text-muted">{t("Loading your profile...")}</p>
         <SlowHint />
       </FullScreen>
     );
@@ -195,8 +199,8 @@ export default function SignedInApp() {
 
   return (
     <AppShell
-      items={NAV}
-      action={{ label: "Add entry", icon: Plus, onClick: () => navigate("/money", { state: { add: true } }) }}
+      items={NAV.map((item) => ({ ...item, label: t(item.label) }))}
+      action={{ label: t("Add entry"), icon: Plus, onClick: () => navigate("/money", { state: { add: true } }) }}
       side={showSaathi ? <SaathiPanel key={location.key} /> : undefined}
       account={<AccountBox name={profile.display_name} />}
       banner={demo ? <DemoBanner /> : undefined}

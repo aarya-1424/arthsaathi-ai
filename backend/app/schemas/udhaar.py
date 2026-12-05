@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 from app.schemas.money import EARLIEST, ExpenseCategory, today_in_india
 
 MAX_UDHAAR = 10_000_000  # ₹1 crore per line
-MAX_SHOPS = 20
+MAX_SHOPS = 20  # the error message in api/udhaar.py says 20; change both together
 
 UdhaarAmount = Annotated[int, Field(strict=True, gt=0, le=MAX_UDHAAR)]
 

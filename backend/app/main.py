@@ -1,12 +1,13 @@
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import account, ai, dashboard, goals, health, me, money, profile, udhaar
 from app.config import get_settings
+from app.i18n import get_lang, tr
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("arthsaathi")
@@ -35,8 +36,11 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Lang"],
     )
+
+    def lang_of(request: Request):
+        return get_lang(request.headers.get("x-lang"))
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -44,14 +48,20 @@ def create_app() -> FastAPI:
         fields = sorted({_field_name(e) for e in exc.errors()})
         return JSONResponse(
             status_code=422,
-            content={"detail": "Some details are not valid. Please check and try again.", "fields": fields},
+            content={"detail": tr("Some details are not valid. Please check and try again.", lang_of(request)), "fields": fields},
         )
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        # Every error message is written in English where it is raised, and translated here.
+        detail = tr(exc.detail, lang_of(request)) if isinstance(exc.detail, str) else exc.detail
+        return JSONResponse(status_code=exc.status_code, content={"detail": detail}, headers=getattr(exc, "headers", None))
 
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
         # Log the error type and path only. Never log user data.
         logger.error("Unhandled error on %s: %s", request.url.path, type(exc).__name__)
-        return JSONResponse(status_code=500, content={"detail": "Something went wrong. Please try again."})
+        return JSONResponse(status_code=500, content={"detail": tr("Something went wrong. Please try again.", lang_of(request))})
 
     app.include_router(health.router, prefix="/api")
     app.include_router(me.router, prefix="/api")

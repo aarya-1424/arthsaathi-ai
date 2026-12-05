@@ -6,6 +6,7 @@
  * The small calculations here are rough copies of the server's rules, ONLY so the demo looks real.
  * The real maths lives on the server and is tested there.
  */
+import { locale, t } from "../i18n";
 import { currentMonth, shiftMonth } from "../money/types";
 
 type Row = { id: string; kind: "income" | "expense"; amount: number; occurred_on: string; category: string; description: string | null; notes: string | null; created_at: string };
@@ -122,8 +123,9 @@ function status(limit: number, spent: number) {
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part * 1000) / whole) / 10 : null);
 const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const LABELS: Record<string, string> = { groceries: "Groceries", food: "Food", rent: "Rent", transport: "Transport", shopping: "Shopping", entertainment: "Entertainment", family: "Family", emi: "Loan EMIs", utilities: "Bills and utilities", medical: "Medical", education: "Education" };
-const label = (c: string) => LABELS[c] ?? `${c[0].toUpperCase()}${c.slice(1)}`;
-const monthName = (m: string) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString("en-IN", { month: "long" });
+/** Category name in the language in use (the English names are keys in the Hindi dictionary). */
+const label = (c: string) => t(LABELS[c] ?? `${c[0].toUpperCase()}${c.slice(1)}`);
+const monthName = (m: string) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString(locale(), { month: "long" });
 
 function summary(month: string) {
   const mine = rows.filter((r) => r.occurred_on.startsWith(month));
@@ -162,25 +164,25 @@ function sampleDashboard(month: string) {
   const insights: { id: string; tone: string; text: string; basis: string }[] = [];
   const name = monthName(month);
   for (const b of s.budgets.filter((x) => x.status === "over").slice(0, 2)) {
-    insights.push({ id: `over-${b.category}`, tone: "warn", text: `${label(b.category)} is ${money(-b.remaining)} over its ${money(b.limit)} budget.`, basis: `Your ${name} budget and the spending you recorded.` });
+    insights.push({ id: `over-${b.category}`, tone: "warn", text: t("{category} is {amount} over its {limit} budget.", { category: label(b.category), amount: money(-b.remaining), limit: money(b.limit) }), basis: t("Your {month} budget and the spending you recorded.", { month: name }) });
   }
   if (s.total_income > 0 && s.remaining > 0) {
-    insights.push({ id: "kept", tone: "good", text: `You've kept ${money(s.remaining)} of the ${money(s.total_income)} you received in ${name} (${s.savings_rate_percent}%).`, basis: "Money received minus money spent, from your recorded entries." });
+    insights.push({ id: "kept", tone: "good", text: t("You've kept {kept} of the {income} you received in {month} ({percent}%).", { kept: money(s.remaining), income: money(s.total_income), month: name, percent: s.savings_rate_percent ?? 0 }), basis: t("Money received minus money spent, from your recorded entries.") });
   }
   if (s.categories[0]) {
     const top = s.categories[0];
-    insights.push({ id: "top-category", tone: "info", text: `${label(top.category)} is your biggest expense in ${name}: ${money(top.spent)} (${top.share_percent}% of your spending).`, basis: `Based on the entries you recorded for ${name}.` });
+    insights.push({ id: "top-category", tone: "info", text: t("{category} is your biggest expense in {month}: {amount} ({percent}% of your spending).", { category: label(top.category), month: name, amount: money(top.spent), percent: top.share_percent }), basis: t("Based on the entries you recorded for {month}.", { month: name }) });
   }
   if (f.emergency_fund && f.monthly_expenses) {
     const months = Math.round((f.emergency_fund / f.monthly_expenses) * 10) / 10;
-    insights.push({ id: "emergency-cover", tone: "info", text: `Your emergency savings of ${money(f.emergency_fund)} would cover about ${months} months of your usual expenses.`, basis: `Uses the ${money(f.monthly_expenses)} monthly expenses from your profile.` });
+    insights.push({ id: "emergency-cover", tone: "info", text: t("Your emergency savings of {amount} would cover about {months} months of your usual expenses.", { amount: money(f.emergency_fund), months }), basis: t("Uses the {amount} monthly expenses from your profile.", { amount: money(f.monthly_expenses) }) });
   }
   const actions = [];
-  if (s.entry_count === 0) actions.push({ id: "first-entry", text: `Add what you received and spent in ${name}`, to: "/money", add: true });
+  if (s.entry_count === 0) actions.push({ id: "first-entry", text: t("Add what you received and spent in {month}", { month: name }), to: "/money", add: true });
   const over = s.budgets.find((x) => x.status === "over");
-  if (over) actions.push({ id: "review", text: `Review your ${label(over.category)} spending`, to: "/money", add: false });
-  if (all.length === 0) actions.push({ id: "first-goal", text: "Create your first savings goal", to: "/goals", add: false });
-  if (actions.length === 0) actions.push({ id: "profile", text: "Keep your profile up to date", to: "/profile", add: false });
+  if (over) actions.push({ id: "review", text: t("Review your {category} spending", { category: label(over.category) }), to: "/money", add: false });
+  if (all.length === 0) actions.push({ id: "first-goal", text: t("Create your first savings goal"), to: "/goals", add: false });
+  if (actions.length === 0) actions.push({ id: "profile", text: t("Keep your profile up to date"), to: "/profile", add: false });
   return {
     month, summary: s, trend: trend(month, 6),
     goals: { active: active.slice(0, 3), active_count: active.length, reached_count: all.length - active.length },
@@ -198,11 +200,11 @@ function sampleAiDashboard(month: string) {
   const insights: { id: string; tone: string; text: string; basis: string }[] = [];
   const over = s.budgets.filter((b) => b.status === "over");
   if (over.length) {
-    const names = over.map((b) => `${label(b.category)} (${money(-b.remaining)} over)`).join(" and ");
+    const names = over.map((b) => t("{category} ({amount} over)", { category: label(b.category), amount: money(-b.remaining) })).join(` ${t("and")} `);
     insights.push({
       id: "ai-1", tone: "warn",
-      text: `${names} went past budget this month. With ${f.dependents} people at home counting on the ${money(5000)} you send, keeping these in check protects that promise.`,
-      basis: "Your budgets, the spending you recorded and your profile.",
+      text: t("{names} went past budget this month. With {count} people at home counting on the {amount} you send, keeping these in check protects that promise.", { names, count: f.dependents, amount: money(5000) }),
+      basis: t("Your budgets, the spending you recorded and your profile."),
     });
   }
   const active = goals.map(withProgress).filter((g) => !g.completed);
@@ -210,22 +212,22 @@ function sampleAiDashboard(month: string) {
   if (sister && s.remaining > 0) {
     insights.push({
       id: "ai-2", tone: "good",
-      text: `You've kept ${money(s.remaining)} so far this month. That already covers the ${money(sister.monthly_contribution ?? 0)} you plan for "${sister.name}", your most important goal.`,
-      basis: "Your entries for this month and your goal plan.",
+      text: t("You've kept {kept} so far this month. That already covers the {amount} you plan for \"{goal}\", your most important goal.", { kept: money(s.remaining), amount: money(sister.monthly_contribution ?? 0), goal: sister.name }),
+      basis: t("Your entries for this month and your goal plan."),
     });
   }
   const fund = active.find((g) => g.id === "g1");
   if (fund) {
     insights.push({
       id: "ai-3", tone: "info",
-      text: `Your emergency savings of ${money(f.emergency_fund ?? 0)} cover under 2 months of expenses. Many people aim for 3 to 6 months, so "${fund.name}" deserves its ${money(fund.monthly_contribution ?? 0)} every month.`,
-      basis: "Your profile and your emergency fund goal.",
+      text: t("Your emergency savings of {amount} cover under 2 months of expenses. Many people aim for 3 to 6 months, so \"{goal}\" deserves its {monthly} every month.", { amount: money(f.emergency_fund ?? 0), goal: fund.name, monthly: money(fund.monthly_contribution ?? 0) }),
+      basis: t("Your profile and your emergency fund goal."),
     });
   }
   const actions = [
-    ...(over[0] ? [{ id: "ai-step-1", text: `Review this month's ${label(over[0].category)} spending`, to: "/money", add: false }] : []),
-    ...(sister ? [{ id: "ai-step-2", text: `Add this month's saving to "${sister.name}"`, to: "/goals", add: false }] : []),
-    { id: "ai-step-3", text: "Record today's spending before you forget", to: "/money", add: true },
+    ...(over[0] ? [{ id: "ai-step-1", text: t("Review this month's {category} spending", { category: label(over[0].category) }), to: "/money", add: false }] : []),
+    ...(sister ? [{ id: "ai-step-2", text: t("Add this month's saving to \"{goal}\"", { goal: sister.name }), to: "/goals", add: false }] : []),
+    { id: "ai-step-3", text: t("Record today's spending before you forget"), to: "/money", add: true },
   ];
   return insights.length ? { status: "ready", insights, actions, generated_at: null } : { status: "empty" };
 }
@@ -242,10 +244,10 @@ function udhaarLimitStatus(extra = 0) {
   const over_by = Math.max(0, taken - limit);
   const name = monthName(month);
   const message = {
-    ok: `${money(left)} left of your ${money(limit)} udhaar limit for ${name}.`,
-    near: `You're close to your udhaar limit for ${name}: only ${money(left)} left of ${money(limit)}.`,
-    reached: `You've reached your ${money(limit)} udhaar limit for ${name}.`,
-    over: `You planned ${money(limit)} of udhaar for ${name}. You're now at ${money(taken)}, which is ${money(over_by)} over.`,
+    ok: t("{left} left of your {limit} udhaar limit for {month}.", { left: money(left), limit: money(limit), month: name }),
+    near: t("You're close to your udhaar limit for {month}: only {left} left of {limit}.", { month: name, left: money(left), limit: money(limit) }),
+    reached: t("You've reached your {limit} udhaar limit for {month}.", { limit: money(limit), month: name }),
+    over: t("You planned {limit} of udhaar for {month}. You're now at {taken}, which is {over} over.", { limit: money(limit), month: name, taken: money(taken), over: money(over_by) }),
   }[status];
   return { limit, taken, left, over_by, used_percent: pct(taken, limit) ?? 0, status, message };
 }
@@ -283,7 +285,7 @@ function udhaarResponse(path: string, method: string, body: Record<string, unkno
   }
   if (parts[0] === "shops" && parts.length === 2) {
     const shop = udhaarShops.find((s) => s.id === parts[1]);
-    if (!shop) return reply({ detail: "We couldn't find that shop. It may have been deleted." }, 404);
+    if (!shop) return reply({ detail: t("We couldn't find that shop. It may have been deleted.") }, 404);
     if (method === "PUT") {
       shop.name = String(body.name);
       return reply(shop);
@@ -306,7 +308,7 @@ function udhaarResponse(path: string, method: string, body: Record<string, unkno
   if (parts[0] === "purchases" && method === "PUT") {
     const before = udhaarLimitStatus();
     const line = udhaarLines.find((l) => l.id === parts[1] && l.kind === "purchase");
-    if (!line) return reply({ detail: "We couldn't find that line. It may have been deleted." }, 404);
+    if (!line) return reply({ detail: t("We couldn't find that line. It may have been deleted.") }, 404);
     Object.assign(line, { amount: Number(body.amount), item: (body.item as string | null) ?? null, occurred_on: String(body.occurred_on), edited_at: new Date().toISOString() });
     const after = udhaarLimitStatus();
     return reply({ entry: line, limit: after, alert: udhaarAlert(before, after) });
@@ -411,5 +413,5 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
       return reply(null, 204);
     }
   }
-  return reply({ detail: "This isn't available in the demo." }, 404);
+  return reply({ detail: t("This isn't available in the demo.") }, 404);
 }

@@ -1,3 +1,5 @@
+import { locale } from "../i18n";
+
 export type Priority = "high" | "medium" | "low";
 
 /** What we send to the server to create or change a goal. Whole rupees. */
@@ -26,6 +28,7 @@ export type Goal = GoalInput & {
   on_track: boolean | null;
 };
 
+// Labels below stay in English here; they are translated with t() where they are shown.
 export const PRIORITIES: { value: Priority; label: string }[] = [
   { value: "high", label: "High" },
   { value: "medium", label: "Medium" },
@@ -34,7 +37,10 @@ export const PRIORITIES: { value: Priority; label: string }[] = [
 
 export const PRIORITY_LABEL: Record<Priority, string> = { high: "High priority", medium: "Medium priority", low: "Low priority" };
 
-/** Common goals, offered as one-tap starting points. The user can type any name instead. */
+/**
+ * Common goals, offered as one-tap starting points. The user can type any name instead.
+ * Shown translated; the translated name is what gets saved, since it becomes the user's own goal text.
+ */
 export const QUICK_GOALS = ["Emergency fund", "Laptop or phone", "College fees", "Vehicle", "Family expense", "Pay off a loan"];
 
 export const MAX_GOAL = 10_000_000_000; // ₹1,000 crore
@@ -43,7 +49,7 @@ export const MAX_MONTHLY = 100_000_000; // ₹10 crore a month
 /** "2027-08" -> "Aug 2027" */
 export function monthYear(month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "short", year: "numeric" });
 }
 
 /** The editable part of a goal, for sending it back with one thing changed. */

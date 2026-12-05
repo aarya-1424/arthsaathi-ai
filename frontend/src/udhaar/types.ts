@@ -1,3 +1,4 @@
+import { locale, t } from "../i18n";
 import { rupees } from "../profile/types";
 import { longDate } from "../ui/fields";
 
@@ -36,22 +37,26 @@ export const MAX_UDHAAR = 10_000_000;
 export function addedAt(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /** Compares the person's own total with the total the shopkeeper says. A plain subtraction, explained in words. */
 export function compareTotals(mine: number, shopkeeper: number): { difference: number; tone: "match" | "shop-more" | "shop-less"; text: string } {
   const difference = shopkeeper - mine;
-  if (difference === 0) return { difference, tone: "match", text: `Both totals match: ${rupees(mine)}.` };
+  if (difference === 0) return { difference, tone: "match", text: t("Both totals match: {amount}.", { amount: rupees(mine) }) };
   if (difference > 0) {
     return {
       difference, tone: "shop-more",
-      text: `The shop's total is ${rupees(difference)} more than your list (${rupees(shopkeeper)} against your ${rupees(mine)}). Go through your list together to find what is different.`,
+      text: t("The shop's total is {difference} more than your list ({shop} against your {mine}). Go through your list together to find what is different.", {
+        difference: rupees(difference), shop: rupees(shopkeeper), mine: rupees(mine),
+      }),
     };
   }
   return {
     difference, tone: "shop-less",
-    text: `The shop's total is ${rupees(-difference)} less than your list (${rupees(shopkeeper)} against your ${rupees(mine)}). You may have written something twice.`,
+    text: t("The shop's total is {difference} less than your list ({shop} against your {mine}). You may have written something twice.", {
+      difference: rupees(-difference), shop: rupees(shopkeeper), mine: rupees(mine),
+    }),
   };
 }
 
@@ -59,17 +64,19 @@ export function compareTotals(mine: number, shopkeeper: number): { difference: n
 export function statementText(detail: ShopDetail): string {
   const { shop, entries } = detail;
   const lines = [...entries].reverse().map((e) =>
-    e.kind === "purchase" ? `${longDate(e.occurred_on)}: ${e.item ?? "Item"} ${rupees(e.amount)}` : `${longDate(e.occurred_on)}: Paid ${rupees(e.amount)}`,
+    e.kind === "purchase"
+      ? `${longDate(e.occurred_on)}: ${e.item ?? t("Item")} ${rupees(e.amount)}`
+      : `${longDate(e.occurred_on)}: ${t("Paid {amount}", { amount: rupees(e.amount) })}`,
   );
-  const balance = shop.balance >= 0 ? `To pay: ${rupees(shop.balance)}` : `Paid extra: ${rupees(-shop.balance)}`;
+  const balance = shop.balance >= 0 ? t("To pay: {amount}", { amount: rupees(shop.balance) }) : t("Paid extra: {amount}", { amount: rupees(-shop.balance) });
   return [
-    `Udhaar at ${shop.name}`,
-    "(my own record, kept in ArthSaathi)",
+    t("Udhaar at {shop}", { shop: shop.name }),
+    t("(my own record, kept in ArthSaathi)"),
     "",
     ...lines,
     "",
-    `Bought: ${rupees(shop.bought)}`,
-    `Paid: ${rupees(shop.paid)}`,
+    t("Bought: {amount}", { amount: rupees(shop.bought) }),
+    t("Paid: {amount}", { amount: rupees(shop.paid) }),
     balance,
   ].join("\n");
 }
