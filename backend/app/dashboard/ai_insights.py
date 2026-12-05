@@ -18,9 +18,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.dashboard.insights import Action, Insight, label, month_and_year, month_name, one_decimal
+from app.i18n import tr
 from app.money.calc import MonthSummary, previous_month
 
-PROMPT_VERSION = "2"  # change this when the prompt or the facts change shape, so saved answers are refreshed
+PROMPT_VERSION = "4"  # change this when the prompt or the facts change shape, so saved answers are refreshed
 
 MAX_INSIGHTS = 4
 MAX_ACTIONS = 3
@@ -153,9 +154,9 @@ def has_content(facts: dict[str, Any]) -> bool:
     return isinstance(facts.get("this_month"), dict) or "goals" in facts or "about_the_person" in facts
 
 
-def facts_hash(facts: dict[str, Any], model: str) -> str:
-    """The same facts, prompt and model always give the same code, so a saved answer can be reused."""
-    blob = json.dumps({"v": PROMPT_VERSION, "model": model, "facts": facts}, sort_keys=True, ensure_ascii=False)
+def facts_hash(facts: dict[str, Any], model: str, lang: str = "en") -> str:
+    """The same facts, prompt, model and language always give the same code, so a saved answer can be reused."""
+    blob = json.dumps({"v": PROMPT_VERSION, "model": model, "lang": lang, "facts": facts}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
@@ -177,6 +178,17 @@ Return JSON with:
 
 Never show the names of the fields in the facts (such as money_spent or over_by) and never use underscores, asterisks, brackets or line breaks. Write everything as normal sentences.
 - "actions": 1 to 3 next steps the person can take inside the app today. "text" is a short instruction that starts with a verb, at most 70 characters. "to" is the page that helps: "/money" (entries and budgets), "/goals" (savings goals) or "/profile" (their details). Set "add" to true only when the step is to record a new entry."""
+
+HINDI_INSTRUCTIONS = """
+
+LANGUAGE: The person reads Hindi. Write every "text" and "basis" in casual, everyday spoken Hindi (Hinglish) in Devanagari script, the way a friend talks on WhatsApp, using "आप". Mix in the English words people really use, written in Devanagari: बजट, लिमिट, गोल, प्लान, सेव, एंट्री, इनकम, खर्च, टोटल. Avoid formal or textbook Hindi (not सीमा, लक्ष्य, योजना, व्यय, राशि). Use "अब तक" for "so far". Category and month names may be in Hindi or Hinglish (खाना, किराया, शॉपिंग, नवंबर).
+All the number rules above still apply: write amounts with digits 0-9, the rupee sign and Indian commas exactly as in the facts (₹1,50,000). Never write a number as a Hindi word (दो, सौ, हज़ार, लाख, करोड़, आधा, दोगुना). Never mention निवेश, शेयर मार्केट, म्यूचुअल फंड, सोना, बीमा, टैक्स, बैंक or new loans."""
+
+
+def system_prompt(lang: str = "en") -> str:
+    """The instructions for the AI, in the person's language."""
+    return SYSTEM_PROMPT + (HINDI_INSTRUCTIONS if lang == "hi" else "")
+
 
 # Kept to the simple parts of JSON Schema that strict mode supports everywhere (every field required,
 # no extra fields). Counts and lengths are asked for in the prompt and enforced by validate() below.
@@ -237,6 +249,32 @@ BLOCKED = re.compile(
     r"take\s+(?:a|out\s+a)\s+loan|loan\s+apps?|guarantee\w*|assured|risk[\s-]?free|get\s+rich|profits?)\b",
     re.IGNORECASE,
 )
+# The same checks for Hindi. Hindi words are compared whole (Devanagari vowel signs break regex word
+# boundaries), and phrases are looked for as they are written.
+HINDI_TOKEN = re.compile(r"[^\s,.;:!?।()\"'“”‘’\-]+")
+HI_NUMBER_WORDS = {
+    "दो", "तीन", "चार", "पाँच", "पांच", "छह", "छः", "सात", "आठ", "नौ", "दस", "बीस", "तीस", "चालीस", "पचास", "साठ", "सत्तर",
+    "अस्सी", "नब्बे", "सौ", "हज़ार", "हजार", "लाख", "करोड़", "करोड़", "आधा", "आधे", "आधी", "दोगुना", "दुगना", "दोगुने", "तिगुना",
+}
+HI_BLOCKED_WORDS = {
+    "सोना", "सोने", "चाँदी", "चांदी", "बीमा", "इंश्योरेंस", "निवेश", "इन्वेस्ट", "इन्वेस्टमेंट", "शेयर", "स्टॉक", "क्रिप्टो",
+    "बिटकॉइन", "एफडी", "टैक्स", "बैंक", "यूपीआई", "वॉलेट", "गारंटी", "मुनाफ़ा", "मुनाफा", "रिटर्न", "एसआईपी", "ट्रेडिंग",
+}
+HI_BLOCKED_PHRASES = (
+    "म्यूचुअल फंड", "म्युचुअल फंड", "फिक्स्ड डिपॉज़िट", "फिक्स्ड डिपॉजिट", "ब्याज दर", "क्रेडिट कार्ड", "पर्सनल लोन", "लोन लें",
+    "लोन ले लें", "कर्ज़ लें", "कर्ज लें", "कर बचत", "जोखिम-मुक्त", "जोखिम मुक्त", "अमीर बन", "पक्का फ़ायदा", "पक्का फायदा",
+)
+
+
+def _hindi_problem(text: str) -> str | None:
+    words = set(HINDI_TOKEN.findall(text))
+    if words & HI_NUMBER_WORDS:
+        return "wording"
+    if words & HI_BLOCKED_WORDS or any(p in text for p in HI_BLOCKED_PHRASES):
+        return "topic"
+    return None
+
+
 NOT_PLAIN_TEXT = re.compile(r"[<>{}\[\]`*#_|\\\n\r\t]|https?:|www\.|\.com\b|\.in\b|@")
 
 
@@ -307,7 +345,7 @@ def problem(text: Any, numbers: set[Decimal], goal_names: list[str], *, min_len:
         return "wording"
     if BLOCKED.search(rest):
         return "topic"
-    return None
+    return _hindi_problem(rest)
 
 
 class Checker:
@@ -342,7 +380,7 @@ def check_text(text: Any, numbers: set[Decimal], goal_names: list[str], *, min_l
 FALLBACK_BASIS = "Based on your entries, budgets, goals and profile."
 
 
-def validate(raw: Any, facts: dict[str, Any], check: "Checker | None" = None) -> tuple[list[Insight], list[Action]]:
+def validate(raw: Any, facts: dict[str, Any], check: "Checker | None" = None, lang: str = "en") -> tuple[list[Insight], list[Action]]:
     """Keeps only the insights and next steps that pass every check. Anything else is dropped.
     Pass a Checker to find out afterwards what was rejected and why."""
     check = check or Checker(facts)
@@ -357,7 +395,7 @@ def validate(raw: Any, facts: dict[str, Any], check: "Checker | None" = None) ->
         if not text or text.lower() in seen:
             continue
         # A "based on" line that fails the checks is replaced, not a reason to lose a good insight.
-        basis = check.text(item.get("basis"), min_len=8, max_len=180, keep=False) or FALLBACK_BASIS
+        basis = check.text(item.get("basis"), min_len=8, max_len=180, keep=False) or tr(FALLBACK_BASIS, lang)  # type: ignore[arg-type]
         seen.add(text.lower())
         insights.append(Insight(f"ai-{len(insights) + 1}", item["tone"], text, basis))
         if len(insights) == MAX_INSIGHTS:

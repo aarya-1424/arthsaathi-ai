@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { rupees } from "../profile/types";
 import { AreaChart, CHART_COLOURS, Donut, Legend, type Segment } from "../ui/charts";
@@ -16,13 +17,14 @@ import {
 type Data = { summary: Summary; entries: Entry[]; truncated: boolean; budget: BudgetLimit[]; trend: MonthTotal[] | null };
 type Panel = { type: "none" } | { type: "add" } | { type: "edit"; entry: Entry } | { type: "budget" };
 
+/** English here; shown with t() so it follows the chosen language. */
 const STATUS_TEXT = { ok: "On track", near: "Close to limit", over: "Over limit" };
 const STATUS_COLOUR = { ok: "text-success", near: "text-warn", over: "text-danger" };
 /** The two lines on the 6-month chart: money received (orange) and money spent (light grey, dashed). */
 export function trendSeries(trend: MonthTotal[]) {
   return [
-    { label: "Received", color: "#ff6a2b", values: trend.map((t) => t.income) },
-    { label: "Spent", color: "#d6d3ce", values: trend.map((t) => t.expenses) },
+    { label: t("Received"), color: "#ff6a2b", values: trend.map((t) => t.income) },
+    { label: t("Spent"), color: "#d6d3ce", values: trend.map((t) => t.expenses) },
   ];
 }
 
@@ -30,7 +32,7 @@ export function trendSeries(trend: MonthTotal[]) {
 export function spendingSegments(categories: Summary["categories"]): Segment[] {
   const top = categories.slice(0, 5).map((c, i) => ({ label: categoryLabel("expense", c.category), value: c.spent, color: CHART_COLOURS[i] }));
   const rest = categories.slice(5).reduce((s, c) => s + c.spent, 0);
-  return rest > 0 ? [...top, { label: "Everything else", value: rest, color: CHART_COLOURS[5] }] : top;
+  return rest > 0 ? [...top, { label: t("Everything else"), value: rest, color: CHART_COLOURS[5] }] : top;
 }
 
 /** Entries grouped by day, keeping their order (newest first). */
@@ -69,7 +71,7 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       ]);
       if (ticket === latest.current) setData({ summary, entries: list.entries, truncated: list.truncated, budget: budget.limits, trend });
     } catch (e) {
-      if (ticket === latest.current) setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+      if (ticket === latest.current) setError(e instanceof ApiError ? e.message : t("Something went wrong. Please try again."));
     }
   }, [month]);
 
@@ -101,10 +103,10 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       await api(`/transactions/${id}`, { method: "DELETE" });
       setConfirmDelete(null);
       setOpenRow(null);
-      showToast("Entry deleted");
+      showToast(t("Entry deleted"));
       load();
     } catch (e) {
-      setDeleteError(e instanceof ApiError ? e.message : "Could not delete. Please try again.");
+      setDeleteError(e instanceof ApiError ? e.message : t("Could not delete. Please try again."));
     }
   }
 
@@ -114,15 +116,15 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold">My Money</h1>
-        <nav aria-label="Choose month" className="flex items-center gap-1 rounded-full border border-line bg-ink-850 p-1">
+        <h1 className="text-3xl font-semibold">{t("My Money")}</h1>
+        <nav aria-label={t("Choose month")} className="flex items-center gap-1 rounded-full border border-line bg-ink-850 p-1">
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text active:scale-95"
-            aria-label="Previous month" onClick={() => changeMonth(shiftMonth(month, -1))}>
+            aria-label={t("Previous month")} onClick={() => changeMonth(shiftMonth(month, -1))}>
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
           <span className="min-w-36 text-center text-sm font-semibold">{monthLabel(month)}</span>
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent"
-            aria-label="Next month" disabled={month >= thisMonth} onClick={() => changeMonth(shiftMonth(month, 1))}>
+            aria-label={t("Next month")} disabled={month >= thisMonth} onClick={() => changeMonth(shiftMonth(month, 1))}>
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         </nav>
@@ -131,12 +133,12 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       {error && (
         <Card role="alert" className="flex flex-col items-start gap-3">
           <p>{error}</p>
-          <Button onClick={load}>Try again</Button>
+          <Button onClick={load}>{t("Try again")}</Button>
         </Card>
       )}
 
       {!data && !error && (
-        <div role="status" aria-label="Loading your money" className="flex flex-col gap-6">
+        <div role="status" aria-label={t("Loading your money")} className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <Skeleton className="col-span-2 h-28 sm:col-span-1" />
             <Skeleton className="h-24 sm:h-28" />
@@ -151,56 +153,58 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       {data && s && (
         <>
           {/* Phone: one wide card and two small ones side by side, so the summary fits on one screen. */}
-          <section aria-label="Month summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <section aria-label={t("Month summary")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <Card variant="highlight" className="col-span-2 sm:col-span-3 lg:col-span-1">
-              <p className="text-sm text-muted">{s.remaining < 0 ? "Overspent" : "Left"}</p>
+              <p className="text-sm text-muted">{s.remaining < 0 ? t("Overspent") : t("Left")}</p>
               <p className={cn("mt-1 text-3xl font-semibold tracking-tight", s.remaining < 0 && "text-danger")}>{rupees(Math.abs(s.remaining))}</p>
               {s.savings_rate_percent !== null && s.remaining > 0 && (
-                <p className="mt-2 text-sm text-success">You kept {s.savings_rate_percent}% of what you received this month.</p>
+                <p className="mt-2 text-sm text-success">{t("You kept {percent}% of what you received this month.", { percent: s.savings_rate_percent })}</p>
               )}
             </Card>
             <Card className="p-4 sm:p-5 lg:col-span-1">
-              <p className="text-sm text-muted">Received</p>
+              <p className="text-sm text-muted">{t("Received")}</p>
               <p className="mt-1 text-xl font-semibold sm:text-2xl">{rupees(s.total_income)}</p>
             </Card>
             <Card className="p-4 sm:p-5 lg:col-span-1">
-              <p className="text-sm text-muted">Spent</p>
+              <p className="text-sm text-muted">{t("Spent")}</p>
               <p className="mt-1 text-xl font-semibold sm:text-2xl">{rupees(s.total_expenses)}</p>
               {s.comparison && s.comparison.expense_change !== 0 && (
                 <p className="mt-1 text-xs text-muted">
-                  You spent {rupees(Math.abs(s.comparison.expense_change))} {s.comparison.expense_change > 0 ? "more" : "less"} than last month.
+                  {s.comparison.expense_change > 0
+                    ? t("You spent {amount} more than last month.", { amount: rupees(Math.abs(s.comparison.expense_change)) })
+                    : t("You spent {amount} less than last month.", { amount: rupees(Math.abs(s.comparison.expense_change)) })}
                 </p>
               )}
             </Card>
           </section>
 
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" onClick={() => setPanel({ type: "add" })}><Plus size={18} aria-hidden="true" />Add entry</Button>
-            <Button onClick={() => setPanel({ type: "budget" })}>{data.budget.length ? "Edit budget" : "Set budget"}</Button>
+            <Button variant="primary" onClick={() => setPanel({ type: "add" })}><Plus size={18} aria-hidden="true" />{t("Add entry")}</Button>
+            <Button onClick={() => setPanel({ type: "budget" })}>{data.budget.length ? t("Edit budget") : t("Set budget")}</Button>
           </div>
 
           {(hasTrendData || s.categories.length > 0) && (
             <div className="grid gap-4 lg:grid-cols-5">
               {hasTrendData && data.trend && (
                 <Card className={cn("flex flex-col gap-4", s.categories.length > 0 ? "lg:col-span-3" : "lg:col-span-5")}>
-                  <h2 className="font-semibold">Last 6 months</h2>
+                  <h2 className="font-semibold">{t("Last 6 months")}</h2>
                   <AreaChart
-                    label="Money received and spent over the last 6 months"
+                    label={t("Money received and spent over the last 6 months")}
                     labels={data.trend.map((t) => shortMonth(t.month))}
                     series={trendSeries(data.trend)}
                   />
                 </Card>
               )}
               {s.categories.length > 0 && (
-                <Card aria-label="Where your money went" role="region" className={cn("flex flex-col gap-4", hasTrendData ? "lg:col-span-2" : "lg:col-span-5")}>
-                  <h2 className="font-semibold">Where your money went</h2>
+                <Card aria-label={t("Where your money went")} role="region" className={cn("flex flex-col gap-4", hasTrendData ? "lg:col-span-2" : "lg:col-span-5")}>
+                  <h2 className="font-semibold">{t("Where your money went")}</h2>
                   <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
                     <Donut
                       segments={spendingSegments(s.categories)}
-                      label={`Spending in ${monthLabel(month)}`}
+                      label={t("Spending in {month}", { month: monthLabel(month) })}
                       size={150}
                       thickness={18}
-                      center={<><span className="text-xs text-muted">Spent</span><span className="font-semibold">{rupees(s.total_expenses)}</span></>}
+                      center={<><span className="text-xs text-muted">{t("Spent")}</span><span className="font-semibold">{rupees(s.total_expenses)}</span></>}
                     />
                     <div className="w-full flex-1"><Legend segments={spendingSegments(s.categories)} /></div>
                   </div>
@@ -210,14 +214,14 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
           )}
 
           {s.budgets.length > 0 && (
-            <section aria-label="Budget progress">
+            <section aria-label={t("Budget progress")}>
               <Card className="flex flex-col gap-5">
                 <div>
-                  <h2 className="font-semibold">Budget</h2>
+                  <h2 className="font-semibold">{t("Budget")}</h2>
                   <p className="text-sm text-muted">
                     {s.budget_remaining >= 0
-                      ? `${rupees(s.budget_remaining)} left of your ${rupees(s.budget_total)} budget.`
-                      : `${rupees(-s.budget_remaining)} over your ${rupees(s.budget_total)} budget.`}
+                      ? t("{amount} left of your {total} budget.", { amount: rupees(s.budget_remaining), total: rupees(s.budget_total) })
+                      : t("{amount} over your {total} budget.", { amount: rupees(-s.budget_remaining), total: rupees(s.budget_total) })}
                   </p>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -225,11 +229,11 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
                     <div key={b.category} className="flex flex-col gap-2 text-sm">
                       <div className="flex justify-between gap-2">
                         <span>{categoryLabel("expense", b.category)}</span>
-                        <span className="text-muted">{rupees(b.spent)} of {rupees(b.limit)}</span>
+                        <span className="text-muted">{t("{spent} of {limit}", { spent: rupees(b.spent), limit: rupees(b.limit) })}</span>
                       </div>
-                      <Progress value={b.spent} max={b.limit} status={b.status} label={`${categoryLabel("expense", b.category)} budget used`} />
+                      <Progress value={b.spent} max={b.limit} status={b.status} label={t("{category} budget used", { category: categoryLabel("expense", b.category) })} />
                       <span className={cn("text-xs", STATUS_COLOUR[b.status])}>
-                        {b.remaining === 0 ? "Limit reached" : STATUS_TEXT[b.status]} · {b.remaining >= 0 ? `${rupees(b.remaining)} left` : `${rupees(-b.remaining)} over`}
+                        {b.remaining === 0 ? t("Limit reached") : t(STATUS_TEXT[b.status])} · {b.remaining >= 0 ? t("{amount} left", { amount: rupees(b.remaining) }) : t("{amount} over", { amount: rupees(-b.remaining) })}
                       </span>
                     </div>
                   ))}
@@ -238,15 +242,15 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
             </section>
           )}
 
-          <section aria-label="Entries">
+          <section aria-label={t("Entries")}>
             <Card className="flex flex-col gap-4">
-              <h2 className="font-semibold">Entries</h2>
+              <h2 className="font-semibold">{t("Entries")}</h2>
               {data.entries.length === 0 && (
                 <p className="text-sm text-muted">
-                  Nothing recorded for {monthLabel(month)} yet. Add what you received and what you spent to see where your money goes.
+                  {t("Nothing recorded for {month} yet. Add what you received and what you spent to see where your money goes.", { month: monthLabel(month) })}
                 </p>
               )}
-              {data.truncated && <p className="text-sm text-muted">Showing the latest 1,000 entries for this month.</p>}
+              {data.truncated && <p className="text-sm text-muted">{t("Showing the latest 1,000 entries for this month.")}</p>}
               {groupByDay(data.entries).map((group) => (
                 <div key={group.day} className="flex flex-col">
                   <h3 className="pb-1 text-xs font-semibold tracking-wide text-muted uppercase">{dayHeading(group.day)}</h3>
@@ -271,7 +275,7 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
                             </span>
                             <button
                               type="button"
-                              aria-label={`Options for ${title}, ${rupees(e.amount)}`}
+                              aria-label={t("Options for {title}, {amount}", { title, amount: rupees(e.amount) })}
                               aria-expanded={open}
                               onClick={() => { setOpenRow(open ? null : e.id); setConfirmDelete(null); setDeleteError(""); }}
                               className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-ink-800 hover:text-text", open ? "bg-ink-800 text-text" : "text-muted")}
@@ -281,15 +285,15 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
                           </div>
                           {open && confirmDelete !== e.id && (
                             <div className="flex justify-end gap-2">
-                              <Button className="min-h-9 px-4" onClick={() => setPanel({ type: "edit", entry: e })}><Pencil size={14} aria-hidden="true" />Edit</Button>
-                              <Button variant="danger" className="min-h-9 px-4" onClick={() => setConfirmDelete(e.id)}><Trash2 size={14} aria-hidden="true" />Delete</Button>
+                              <Button className="min-h-9 px-4" onClick={() => setPanel({ type: "edit", entry: e })}><Pencil size={14} aria-hidden="true" />{t("Edit")}</Button>
+                              <Button variant="danger" className="min-h-9 px-4" onClick={() => setConfirmDelete(e.id)}><Trash2 size={14} aria-hidden="true" />{t("Delete")}</Button>
                             </div>
                           )}
                           {open && confirmDelete === e.id && (
                             <div className="flex flex-wrap items-center justify-end gap-2">
-                              <span>Delete this entry?</span>
-                              <Button variant="danger" className="min-h-9 px-4" onClick={() => remove(e.id)}>Yes, delete</Button>
-                              <Button variant="ghost" className="min-h-9 px-4" onClick={() => { setConfirmDelete(null); setDeleteError(""); }}>No</Button>
+                              <span>{t("Delete this entry?")}</span>
+                              <Button variant="danger" className="min-h-9 px-4" onClick={() => remove(e.id)}>{t("Yes, delete")}</Button>
+                              <Button variant="ghost" className="min-h-9 px-4" onClick={() => { setConfirmDelete(null); setDeleteError(""); }}>{t("No")}</Button>
                               {deleteError && <span role="alert" className="text-danger">{deleteError}</span>}
                             </div>
                           )}
@@ -306,18 +310,18 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
 
       {/* Forms open as pop-ups, so the page underneath stays where it was. */}
       {panel.type === "add" && (
-        <Sheet title="Add an entry" onClose={closePanel}>
-          <EntryForm defaultDate={month === thisMonth ? todayISO() : `${month}-01`} onSaved={() => saved("Entry added")} onCancel={closePanel} />
+        <Sheet title={t("Add an entry")} onClose={closePanel}>
+          <EntryForm defaultDate={month === thisMonth ? todayISO() : `${month}-01`} onSaved={() => saved(t("Entry added"))} onCancel={closePanel} />
         </Sheet>
       )}
       {panel.type === "edit" && (
-        <Sheet title="Change entry" onClose={closePanel}>
-          <EntryForm editing={panel.entry} defaultDate={panel.entry.occurred_on} onSaved={() => saved("Entry updated")} onCancel={closePanel} />
+        <Sheet title={t("Change entry")} onClose={closePanel}>
+          <EntryForm editing={panel.entry} defaultDate={panel.entry.occurred_on} onSaved={() => saved(t("Entry updated"))} onCancel={closePanel} />
         </Sheet>
       )}
       {panel.type === "budget" && data && (
-        <Sheet title={`Budget for ${monthLabel(month)}`} onClose={closePanel}>
-          <BudgetEditor month={month} current={data.budget} onSaved={() => saved("Budget saved")} onCancel={closePanel} />
+        <Sheet title={t("Budget for {month}", { month: monthLabel(month) })} onClose={closePanel}>
+          <BudgetEditor month={month} current={data.budget} onSaved={() => saved(t("Budget saved"))} onCancel={closePanel} />
         </Sheet>
       )}
       {toast}

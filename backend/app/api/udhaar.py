@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from app.i18n import Lang, get_lang
 from app.money.calc import month_bounds
 from app.schemas.money import today_in_india
 from app.schemas.udhaar import MAX_SHOPS, LimitIn, PaymentIn, PurchaseIn, ShopIn
@@ -16,6 +17,7 @@ router = APIRouter(tags=["udhaar"])
 
 Repo = Annotated[UdhaarRepo, Depends(get_udhaar_repo)]
 Today = Annotated[date, Depends(today_in_india)]
+Language = Annotated[Lang, Depends(get_lang)]
 
 
 def _no_shop() -> HTTPException:
@@ -42,7 +44,7 @@ def _limit_out(s: LimitStatus | None) -> dict[str, Any] | None:
     return asdict(s) if s else None
 
 
-def _month_limit(repo: UdhaarRepo, today: date, limit: int | None = None) -> LimitStatus | None:
+def _month_limit(repo: UdhaarRepo, today: date, limit: int | None = None, lang: Lang = "en") -> LimitStatus | None:
     """This month's credit against the person's limit, read fresh from the database."""
     limit = limit if limit is not None else repo.limit()
     if not limit:
@@ -50,13 +52,13 @@ def _month_limit(repo: UdhaarRepo, today: date, limit: int | None = None) -> Lim
     month = today.strftime("%Y-%m")
     start, end = month_bounds(month)
     taken = sum(r["amount"] for r in repo.purchases_between(start, end))
-    return limit_status(limit, taken, month)
+    return limit_status(limit, taken, month, lang)
 
 
 # ---------- overview ----------
 
 @router.get("/udhaar")
-def overview(repo: Repo, today: Today) -> dict[str, Any]:
+def overview(repo: Repo, today: Today, lang: Language) -> dict[str, Any]:
     """Every shop with what is owed, the total, and this month's credit against the person's own limit."""
     month = today.strftime("%Y-%m")
     lines = repo.all_lines()
@@ -66,15 +68,15 @@ def overview(repo: Repo, today: Today) -> dict[str, Any]:
         "month": month,
         "total_owed": total_owed(totals.values()),
         "taken_this_month": taken,
-        "limit": _limit_out(limit_status(repo.limit(), taken, month)),
+        "limit": _limit_out(limit_status(repo.limit(), taken, month, lang)),
         "shops": [_shop_out(s, totals.get(s["id"])) for s in repo.shops()],
     }
 
 
 @router.put("/udhaar/limit")
-def set_limit(body: LimitIn, repo: Repo, today: Today) -> dict[str, Any]:
+def set_limit(body: LimitIn, repo: Repo, today: Today, lang: Language) -> dict[str, Any]:
     repo.set_limit(body.monthly_limit)
-    return {"limit": _limit_out(_month_limit(repo, today, body.monthly_limit) if body.monthly_limit else None)}
+    return {"limit": _limit_out(_month_limit(repo, today, body.monthly_limit, lang) if body.monthly_limit else None)}
 
 
 # ---------- shops ----------
@@ -82,7 +84,7 @@ def set_limit(body: LimitIn, repo: Repo, today: Today) -> dict[str, Any]:
 @router.post("/udhaar/shops", status_code=status.HTTP_201_CREATED)
 def add_shop(body: ShopIn, repo: Repo) -> dict[str, Any]:
     if len(repo.shops()) >= MAX_SHOPS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"You can keep up to {MAX_SHOPS} shops. Delete one you no longer use to add another.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "You can keep up to 20 shops. Delete one you no longer use to add another.")
     return _shop_out(repo.create_shop(body.name), None)
 
 
@@ -116,25 +118,25 @@ def delete_shop(shop_id: UUID, repo: Repo) -> Response:
 # ---------- lines ----------
 
 @router.post("/udhaar/shops/{shop_id}/purchases", status_code=status.HTTP_201_CREATED)
-def add_purchase(shop_id: UUID, body: PurchaseIn, repo: Repo, today: Today) -> dict[str, Any]:
+def add_purchase(shop_id: UUID, body: PurchaseIn, repo: Repo, today: Today, lang: Language) -> dict[str, Any]:
     """Adds something bought on credit. The answer includes an alert when this purchase brings the
     person close to, up to, or further past their monthly limit."""
     if repo.shop(str(shop_id)) is None:
         raise _no_shop()
-    before = _month_limit(repo, today)
+    before = _month_limit(repo, today, lang=lang)
     row = repo.add_purchase(str(shop_id), body.model_dump(mode="json"))
-    after = _month_limit(repo, today, before.limit) if before else None
+    after = _month_limit(repo, today, before.limit, lang) if before else None
     return {"entry": _line_out(row), "limit": _limit_out(after), "alert": alert_after_change(before, after)}
 
 
 @router.put("/udhaar/purchases/{entry_id}")
-def change_purchase(entry_id: UUID, body: PurchaseIn, repo: Repo, today: Today) -> dict[str, Any]:
+def change_purchase(entry_id: UUID, body: PurchaseIn, repo: Repo, today: Today, lang: Language) -> dict[str, Any]:
     """Corrects a purchase. The database stamps the line as edited, with the time."""
-    before = _month_limit(repo, today)
+    before = _month_limit(repo, today, lang=lang)
     row = repo.change_purchase(str(entry_id), body.model_dump(mode="json"))
     if row is None:
         raise _no_line()
-    after = _month_limit(repo, today, before.limit) if before else None
+    after = _month_limit(repo, today, before.limit, lang) if before else None
     return {"entry": _line_out(row), "limit": _limit_out(after), "alert": alert_after_change(before, after)}
 
 

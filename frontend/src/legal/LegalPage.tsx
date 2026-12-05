@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { locale, t, useLanguage } from "../i18n";
 import { Card, GlowBackground } from "../ui/components";
 import { Logo } from "../ui/Logo";
 import { CONTACT_EMAIL, SiteFooter } from "./SiteFooter";
@@ -15,7 +16,8 @@ export type LegalKind = "privacy" | "terms" | "disclaimer";
 type Section = { heading: string; points: string[] };
 type Doc = { title: string; intro: string; sections: Section[] };
 
-const UPDATED = "2 December 2026";
+/** The date these pages were last changed (shown in the reader's language). */
+const UPDATED = new Date(2026, 11, 2);
 
 const contactLine = CONTACT_EMAIL
   ? `Write to us at ${CONTACT_EMAIL}.`
@@ -177,36 +179,45 @@ export const LEGAL_TITLES: Record<LegalKind, string> = { privacy: DOCS.privacy.t
 
 export function LegalPage({ kind }: { kind: LegalKind }) {
   const doc = DOCS[kind];
+  const { lang } = useLanguage();
+  const title = t(doc.title);
+  const updated = UPDATED.toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 
   useEffect(() => {
     const before = document.title;
-    document.title = `${doc.title} · ArthSaathi`;
+    document.title = `${title} · ArthSaathi`;
     if (typeof window.scrollTo === "function") window.scrollTo({ top: 0 });
     return () => {
       document.title = before;
     };
-  }, [doc.title]);
+  }, [title]);
 
   return (
     <div className="theme-dark relative isolate min-h-dvh">
       <GlowBackground />
       <div className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
         <div className="flex items-center justify-between">
-          <Link to="/" aria-label="ArthSaathi home" className="rounded-full"><Logo size={34} /></Link>
+          <Link to="/" aria-label={t("ArthSaathi home")} className="rounded-full"><Logo size={34} /></Link>
           <Link to="/" className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-muted transition hover:bg-ink-800 hover:text-text">
-            <ArrowLeft size={16} aria-hidden="true" />Back to ArthSaathi
+            <ArrowLeft size={16} aria-hidden="true" />{t("Back to ArthSaathi")}
           </Link>
         </div>
 
         <main>
           <Card className="flex flex-col gap-8 p-6 sm:p-10">
             <header className="flex flex-col gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{doc.title}</h1>
-              <p className="text-sm text-muted">Last updated: {UPDATED}</p>
-              <p className="text-muted">{doc.intro}</p>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+              <p className="text-sm text-muted">{t("Last updated: {date}", { date: updated })}</p>
+              {lang === "hi" && (
+                <p role="note" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm">
+                  {t("This page is available in English only for now. The English text is the one that applies.")}
+                </p>
+              )}
+              {/* The document itself is English only for now (a draft awaiting legal review) */}
+              <p lang="en" className="text-muted">{doc.intro}</p>
             </header>
             {doc.sections.map((s) => (
-              <section key={s.heading} className="flex flex-col gap-3">
+              <section key={s.heading} lang="en" className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold">{s.heading}</h2>
                 <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-muted marker:text-line-strong">
                   {s.points.map((p) => <li key={p}>{p}</li>)}

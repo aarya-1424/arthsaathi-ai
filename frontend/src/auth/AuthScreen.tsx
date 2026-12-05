@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { getLang, t, type Lang } from "../i18n";
+import { LanguageToggle } from "../i18n/LanguageToggle";
 import { supabase } from "../lib/supabase";
 import { Button, fieldClass, GlowBackground } from "../ui/components";
 import { Logo, LogoMark } from "../ui/Logo";
@@ -12,12 +14,14 @@ const MIN_PASSWORD = 8;
 /** Turns technical errors into friendly sentences. Never says whether an email exists. */
 function friendly(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login")) return "Email or password is not correct.";
-  if (m.includes("email not confirmed")) return "Please confirm your email first. Check your inbox.";
-  if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Please wait a few minutes.";
-  if (m.includes("password")) return "Please choose a stronger password (at least 8 characters).";
-  return "Something went wrong. Please try again.";
+  if (m.includes("invalid login")) return t("Email or password is not correct.");
+  if (m.includes("email not confirmed")) return t("Please confirm your email first. Check your inbox.");
+  if (m.includes("rate limit") || m.includes("too many")) return t("Too many tries. Please wait a few minutes.");
+  if (m.includes("password")) return t("Please choose a stronger password (at least 8 characters).");
+  return t("Something went wrong. Please try again.");
 }
+
+const tooShort = () => t("Password must be at least {count} characters.", { count: MIN_PASSWORD });
 
 const TITLES: Record<Mode, { title: string; subtitle: string }> = {
   signin: { title: "Welcome back", subtitle: "Sign in to see your money." },
@@ -25,9 +29,12 @@ const TITLES: Record<Mode, { title: string; subtitle: string }> = {
   forgot: { title: "Reset your password", subtitle: "We'll email you a reset link." },
 };
 
+/** Switching the language redraws the page; this keeps the form on the same step (sign in, sign up, forgot). */
+let lastMode: { mode: Mode; lang: Lang } | null = null;
+
 /** The sign in / sign up / forgot password form. */
 export function AuthForm({ initialMode = "signin" }: { initialMode?: Mode }) {
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const [mode, setMode] = useState<Mode>(() => (lastMode && lastMode.lang !== getLang() ? lastMode.mode : initialMode));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -35,6 +42,10 @@ export function AuthForm({ initialMode = "signin" }: { initialMode?: Mode }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const ids = { name: useId(), email: useId(), password: useId(), title: useId() };
+
+  useEffect(() => {
+    lastMode = { mode, lang: getLang() };
+  }, [mode]);
 
   function switchTo(next: Mode) {
     setMode(next);
@@ -48,7 +59,7 @@ export function AuthForm({ initialMode = "signin" }: { initialMode?: Mode }) {
     setError("");
     setNotice("");
     if (mode !== "forgot" && password.length < MIN_PASSWORD) {
-      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      setError(tooShort());
       return;
     }
     setBusy(true);
@@ -65,14 +76,14 @@ export function AuthForm({ initialMode = "signin" }: { initialMode?: Mode }) {
         if (err) setError(friendly(err.message));
         // With email confirmation OFF, we get a session and the app opens right away.
         // With it ON (later), there is no session yet, so ask the user to check their email.
-        else if (!data?.session) setNotice("Almost done. Please check your email and confirm your account, then sign in.");
+        else if (!data?.session) setNotice(t("Almost done. Please check your email and confirm your account, then sign in."));
       } else {
         await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
         // Same message whether or not the email exists, so nobody can probe for accounts.
-        setNotice("If this email has an account, a reset link is on its way.");
+        setNotice(t("If this email has an account, a reset link is on its way."));
       }
     } catch {
-      setError("Could not reach the server. Please check your internet and try again.");
+      setError(t("Could not reach the server. Please check your internet and try again."));
     } finally {
       setBusy(false);
     }
@@ -81,51 +92,51 @@ export function AuthForm({ initialMode = "signin" }: { initialMode?: Mode }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold tracking-tight" data-auth-title>{TITLES[mode].title}</h2>
-        <p className="text-sm text-muted">{TITLES[mode].subtitle}</p>
+        <h2 className="text-2xl font-semibold tracking-tight" data-auth-title>{t(TITLES[mode].title)}</h2>
+        <p className="text-sm text-muted">{t(TITLES[mode].subtitle)}</p>
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {mode === "signup" && (
           <div className="flex flex-col gap-1.5 text-sm">
-            <label htmlFor={ids.name}>What should we call you?</label>
+            <label htmlFor={ids.name}>{t("What should we call you?")}</label>
             <input id={ids.name} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="given-name" />
           </div>
         )}
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={ids.email}>Email</label>
+          <label htmlFor={ids.email}>{t("Email")}</label>
           <input id={ids.email} className={fieldClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
         </div>
         {mode !== "forgot" && (
           <div className="flex flex-col gap-1.5 text-sm">
-            <label htmlFor={ids.password}>Password</label>
+            <label htmlFor={ids.password}>{t("Password")}</label>
             <input
               id={ids.password}
               className={fieldClass}
               type="password"
               required
               value={password}
-              aria-invalid={error.startsWith("Password") || undefined}
+              aria-invalid={error === tooShort() || undefined}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={mode === "signin" ? "current-password" : "new-password"}
             />
-            {mode === "signup" && <span className="text-xs text-muted">At least 8 characters.</span>}
+            {mode === "signup" && <span className="text-xs text-muted">{t("At least 8 characters.")}</span>}
           </div>
         )}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         {notice && <p role="status" className="text-sm text-success">{notice}</p>}
         <Button type="submit" variant="primary" disabled={busy} className="w-full">
-          {busy ? "Please wait..." : mode === "signin" ? "Sign in" : mode === "signup" ? "Sign up" : "Send reset link"}
+          {busy ? t("Please wait...") : mode === "signin" ? t("Sign in") : mode === "signup" ? t("Sign up") : t("Send reset link")}
         </Button>
       </form>
 
       <div className="flex flex-col items-start gap-1 text-sm">
-        {mode !== "signin" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("signin")}>I already have an account</button>}
-        {mode !== "signup" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("signup")}>Create a new account</button>}
-        {mode === "signin" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("forgot")}>Forgot password?</button>}
+        {mode !== "signin" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("signin")}>{t("I already have an account")}</button>}
+        {mode !== "signup" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("signup")}>{t("Create a new account")}</button>}
+        {mode === "signin" && <button type="button" className="text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => switchTo("forgot")}>{t("Forgot password?")}</button>}
       </div>
 
-      <p className="text-xs text-muted">We will never ask for your bank password, UPI PIN, OTP or card PIN.</p>
+      <p className="text-xs text-muted">{t("We will never ask for your bank password, UPI PIN, OTP or card PIN.")}</p>
     </div>
   );
 }
@@ -165,12 +176,15 @@ export function AuthSheet({ initialMode, onClose }: { initialMode: Mode; onClose
         aria-labelledby={titleId}
         className="pop-in relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border border-line bg-ink-900 p-6 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8),0_0_60px_-30px_rgb(255_106_43/0.6)] sm:p-8"
       >
-        <div className="mb-6 flex items-center justify-between">
-          <span id={titleId} className="sr-only">ArthSaathi account</span>
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <span id={titleId} className="sr-only">{t("ArthSaathi account")}</span>
           <Logo size={30} />
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text">
-            <X size={20} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1">
+            <LanguageToggle className="px-2.5" />
+            <button type="button" onClick={onClose} aria-label={t("Close")} className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <AuthForm initialMode={initialMode} />
       </div>
@@ -203,7 +217,7 @@ export function NewPasswordScreen() {
     e.preventDefault();
     if (busy) return;
     if (password.length < MIN_PASSWORD) {
-      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      setError(tooShort());
       return;
     }
     setBusy(true);
@@ -220,17 +234,17 @@ export function NewPasswordScreen() {
       <div className="glass flex w-full max-w-md flex-col gap-6 rounded-[2rem] p-6 sm:p-8">
         <LogoMark size={40} />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
-          <p className="text-sm text-muted">At least 8 characters.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("Choose a new password")}</h1>
+          <p className="text-sm text-muted">{t("At least 8 characters.")}</p>
         </div>
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5 text-sm">
-            <label htmlFor={id}>New password</label>
+            <label htmlFor={id}>{t("New password")}</label>
             <input id={id} className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
           </div>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button type="submit" variant="primary" disabled={busy} className="w-full">
-            {busy ? "Please wait..." : "Save new password"}
+            {busy ? t("Please wait...") : t("Save new password")}
           </Button>
         </form>
       </div>

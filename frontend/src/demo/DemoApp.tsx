@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { FullScreen } from "../app/FullScreen";
 import { DemoAuthProvider } from "../auth/AuthProvider";
+import { t } from "../i18n";
 import { setApiOverride } from "../lib/api";
 import { LogoMark } from "../ui/Logo";
 import { DemoContext, type DemoControls } from "./demoContext";
@@ -27,7 +28,7 @@ export default function DemoApp() {
     <DemoContext.Provider value={controls}>
       {/* The demo keeps its pages in memory, so the address stays /demo. */}
       <MemoryRouter>
-        <DemoAuthProvider email="Demo account">
+        <DemoAuthProvider email={t("Demo account")}>
           <Suspense fallback={<FullScreen><LogoMark size={44} /></FullScreen>}>
             <SignedInApp />
           </Suspense>

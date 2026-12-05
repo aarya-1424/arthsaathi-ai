@@ -1,5 +1,6 @@
 import { Mic, Square } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { t, tx } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { EXPENSE_CATEGORIES, todayISO } from "../money/types";
 import { rupees } from "../profile/types";
@@ -8,7 +9,7 @@ import { AmountInput, DateField, selectClass } from "../ui/fields";
 import { compareTotals, MAX_UDHAAR, type LimitStatus, type Line, type Shop } from "./types";
 import { parseSpoken, savedVoiceLanguage, saveVoiceLanguage, useVoice, voiceSupported, type VoiceLanguage } from "./voice";
 
-const oops = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+const oops = (err: unknown) => (err instanceof ApiError ? err.message : t("Something went wrong. Please try again."));
 
 type PurchaseAnswer = { entry: Line; limit: LimitStatus | null; alert: string | null };
 
@@ -29,7 +30,7 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
     setHeard(text);
     if (spoken.item) setItem(spoken.item);
     if (spoken.amount !== null) setAmount(String(spoken.amount));
-    setError(spoken.amount === null ? "I couldn't hear the amount. Please type it." : "");
+    setError(spoken.amount === null ? t("I couldn't hear the amount. Please type it.") : "");
   });
   const canSpeak = !e && voiceSupported();
 
@@ -42,10 +43,10 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
     ev.preventDefault();
     if (saving) return;
     const value = Number(amount);
-    if (!amount || value <= 0) return setError("Please enter how much it cost.");
-    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
-    if (!date) return setError("Please choose a date.");
-    if (date > todayISO()) return setError("The date can't be in the future.");
+    if (!amount || value <= 0) return setError(t("Please enter how much it cost."));
+    if (value > MAX_UDHAAR) return setError(t("That amount looks too large. Please check it."));
+    if (!date) return setError(t("Please choose a date."));
+    if (date > todayISO()) return setError(t("The date can't be in the future."));
     setError("");
     setSaving(true);
     try {
@@ -59,13 +60,13 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? "Change item" : "Add item"}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? t("Change item") : t("Add item")}>
       {canSpeak && (
         <div className="flex flex-col gap-3 rounded-2xl border border-line bg-ink-950 p-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              aria-label={voice.listening ? "Stop listening" : "Speak instead of typing"}
+              aria-label={voice.listening ? t("Stop listening") : t("Speak instead of typing")}
               aria-pressed={voice.listening}
               onClick={() => (voice.listening ? voice.stop() : voice.start(language))}
               className={cn(
@@ -76,11 +77,11 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
               {voice.listening ? <Square size={20} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
             </button>
             <div className="min-w-0 text-sm">
-              <p className="font-semibold" role="status">{voice.listening ? "Listening..." : "Tap and say it"}</p>
-              <p className="text-muted">{language === "hi-IN" ? 'जैसे: "मैगी तीस रुपये"' : 'Like: "Maggi 30 rupees"'}</p>
+              <p className="font-semibold" role="status">{voice.listening ? t("Listening...") : t("Tap and say it")}</p>
+              <p className="text-muted">{language === "hi-IN" ? 'जैसे: "मैगी तीस रुपये"' : t("Like: \"Maggi 30 rupees\"")}</p>
             </div>
           </div>
-          <div className="flex gap-2 text-xs" role="group" aria-label="Language you will speak">
+          <div className="flex gap-2 text-xs" role="group" aria-label={t("Language you will speak")}>
             {([["en-IN", "English"], ["hi-IN", "हिन्दी / Hinglish"]] as const).map(([value, text]) => (
               <button
                 key={value}
@@ -93,27 +94,27 @@ export function PurchaseForm(props: { shop: Shop; editing?: Line; onSaved: (aler
               </button>
             ))}
           </div>
-          {heard && <p className="text-xs text-muted">I heard: "{heard}". Check the boxes below before you save.</p>}
+          {heard && <p className="text-xs text-muted">{t("I heard: \"{heard}\". Check the boxes below before you save.", { heard })}</p>}
           {voice.error && <p role="alert" className="text-sm text-danger">{voice.error}</p>}
         </div>
       )}
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.item}>What did you buy?</label>
-        <input id={ids.item} className={fieldClass} value={item} onChange={(ev) => setItem(ev.target.value)} maxLength={120} placeholder="For example: Maggi, tea, rice 2 kg" autoComplete="off" />
+        <label htmlFor={ids.item}>{t("What did you buy?")}</label>
+        <input id={ids.item} className={fieldClass} value={item} onChange={(ev) => setItem(ev.target.value)} maxLength={120} placeholder={t("For example: Maggi, tea, rice 2 kg")} autoComplete="off" />
       </div>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.amount}>How much?</label>
+        <label htmlFor={ids.amount}>{t("How much?")}</label>
         <AmountInput id={ids.amount} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
       </div>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.date}>When?</label>
+        <label htmlFor={ids.date}>{t("When?")}</label>
         <DateField id={ids.date} value={date} onChange={setDate} max={todayISO()} />
       </div>
-      {e && <p className="text-xs text-muted">Changed lines are marked "edited", so your record stays honest.</p>}
+      {e && <p className="text-xs text-muted">{t("Changed lines are marked \"edited\", so your record stays honest.")}</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : e ? "Save changes" : "Add to udhaar"}</Button>
-        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? t("Saving...") : e ? t("Save changes") : t("Add to udhaar")}</Button>
+        <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>
       </div>
     </form>
   );
@@ -134,9 +135,9 @@ export function PayForm(props: { shop: Shop; onSaved: () => void; onCancel: () =
     ev.preventDefault();
     if (saving) return;
     const value = Number(amount);
-    if (!amount || value <= 0) return setError("Please enter how much you paid.");
-    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
-    if (!date || date > todayISO()) return setError("Please choose today or an earlier date.");
+    if (!amount || value <= 0) return setError(t("Please enter how much you paid."));
+    if (value > MAX_UDHAAR) return setError(t("That amount looks too large. Please check it."));
+    if (!date || date > todayISO()) return setError(t("Please choose today or an earlier date."));
     setError("");
     setSaving(true);
     try {
@@ -149,32 +150,32 @@ export function PayForm(props: { shop: Shop; onSaved: () => void; onCancel: () =
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label="Pay the shop">
-      <p className="text-sm text-muted">{owed > 0 ? `You owe ${props.shop.name} ${rupees(owed)}. You can pay all of it or a part.` : `You don't owe ${props.shop.name} anything right now.`}</p>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={t("Pay the shop")}>
+      <p className="text-sm text-muted">{owed > 0 ? t("You owe {shop} {amount}. You can pay all of it or a part.", { shop: props.shop.name, amount: rupees(owed) }) : t("You don't owe {shop} anything right now.", { shop: props.shop.name })}</p>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.amount}>How much did you pay?</label>
+        <label htmlFor={ids.amount}>{t("How much did you pay?")}</label>
         <AmountInput id={ids.amount} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
       </div>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={ids.date}>When?</label>
+        <label htmlFor={ids.date}>{t("When?")}</label>
         <DateField id={ids.date} value={date} onChange={setDate} max={todayISO()} />
       </div>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-accent)]" checked={toMoney} onChange={(ev) => setToMoney(ev.target.checked)} />
-        <span>Also add this to My Money as spending<span className="block text-xs text-muted">So your month's totals stay right without typing it twice.</span></span>
+        <span>{t("Also add this to My Money as spending")}<span className="block text-xs text-muted">{t("So your month's totals stay right without typing it twice.")}</span></span>
       </label>
       {toMoney && (
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={ids.category}>Count it as</label>
+          <label htmlFor={ids.category}>{t("Count it as")}</label>
           <select id={ids.category} className={selectClass} value={category} onChange={(ev) => setCategory(ev.target.value)}>
-            {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
           </select>
         </div>
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : "Save payment"}</Button>
-        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? t("Saving...") : t("Save payment")}</Button>
+        <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>
       </div>
     </form>
   );
@@ -203,25 +204,25 @@ export function LimitForm(props: { current: number | null; onSaved: () => void; 
   function onSubmit(ev: FormEvent) {
     ev.preventDefault();
     const value = Number(amount);
-    if (!amount || value <= 0) return setError("Please enter a limit more than ₹0.");
-    if (value > MAX_UDHAAR) return setError("That amount looks too large. Please check it.");
+    if (!amount || value <= 0) return setError(t("Please enter a limit more than ₹0."));
+    if (value > MAX_UDHAAR) return setError(t("That amount looks too large. Please check it."));
     void save(value);
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label="Monthly udhaar limit">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={t("Monthly udhaar limit")}>
       <p className="text-sm text-muted">
-        Decide the most you want to take on credit in one month. ArthSaathi tells you when you are getting close, when you reach it, and how far past it you go.
+        {t("Decide the most you want to take on credit in one month. ArthSaathi tells you when you are getting close, when you reach it, and how far past it you go.")}
       </p>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={id}>My limit for a month</label>
+        <label htmlFor={id}>{t("My limit for a month")}</label>
         <AmountInput id={id} value={amount} onChange={setAmount} maxDigits={8} placeholder="1,000" className="min-h-14 text-2xl font-semibold" />
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : "Save limit"}</Button>
-        {props.current !== null && <Button variant="ghost" disabled={saving} onClick={() => void save(null)}>Remove limit</Button>}
-        <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? t("Saving...") : t("Save limit")}</Button>
+        {props.current !== null && <Button variant="ghost" disabled={saving} onClick={() => void save(null)}>{t("Remove limit")}</Button>}
+        <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>
       </div>
     </form>
   );
@@ -236,9 +237,9 @@ export function CompareForm(props: { shop: Shop; onClose: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">Your list says you owe {props.shop.name} <b className="text-text">{rupees(mine)}</b>. What total does the shopkeeper say?</p>
+      <p className="text-sm text-muted">{tx("Your list says you owe {shop} {amount}. What total does the shopkeeper say?", { shop: props.shop.name, amount: <b className="text-text">{rupees(mine)}</b> })}</p>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={id}>Shopkeeper's total</label>
+        <label htmlFor={id}>{t("Shopkeeper's total")}</label>
         <AmountInput id={id} value={amount} onChange={setAmount} maxDigits={8} placeholder="0" className="min-h-14 text-2xl font-semibold" />
       </div>
       {result && (
@@ -246,7 +247,7 @@ export function CompareForm(props: { shop: Shop; onClose: () => void }) {
           {result.text}
         </p>
       )}
-      <div><Button onClick={props.onClose}>Done</Button></div>
+      <div><Button onClick={props.onClose}>{t("Done")}</Button></div>
     </div>
   );
 }
@@ -261,7 +262,7 @@ export function ShopForm(props: { editing?: Shop; onSaved: (shopId: string) => v
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
     if (saving) return;
-    if (!name.trim()) return setError("Please type the shop's name.");
+    if (!name.trim()) return setError(t("Please type the shop's name."));
     setError("");
     setSaving(true);
     try {
@@ -274,15 +275,15 @@ export function ShopForm(props: { editing?: Shop; onSaved: (shopId: string) => v
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={props.editing ? "Rename shop" : "Add shop"}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={props.editing ? t("Rename shop") : t("Add shop")}>
       <div className="flex flex-col gap-1.5 text-sm">
-        <label htmlFor={id}>Shop name</label>
-        <input id={id} className={fieldClass} value={name} onChange={(ev) => setName(ev.target.value)} maxLength={60} placeholder="For example: Sharma Kirana Store" autoComplete="off" />
+        <label htmlFor={id}>{t("Shop name")}</label>
+        <input id={id} className={fieldClass} value={name} onChange={(ev) => setName(ev.target.value)} maxLength={60} placeholder={t("For example: Sharma Kirana Store")} autoComplete="off" />
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : props.editing ? "Save name" : "Add shop"}</Button>
-        {props.onCancel && <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>}
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? t("Saving...") : props.editing ? t("Save name") : t("Add shop")}</Button>
+        {props.onCancel && <Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button>}
       </div>
     </form>
   );

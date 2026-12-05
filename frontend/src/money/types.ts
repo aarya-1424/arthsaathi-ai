@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n";
+
 export type Kind = "income" | "expense";
 
 export type Entry = {
@@ -53,9 +55,11 @@ export const INCOME_CATEGORIES = [
   { value: "other", label: "Other" },
 ];
 
+/** Labels above are English; show them with t(c.label) so they appear in the chosen language. */
 export function categoryLabel(kind: Kind, value: string): string {
   const list = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-  return list.find((c) => c.value === value)?.label ?? value;
+  const found = list.find((c) => c.value === value)?.label;
+  return found ? t(found) : value;
 }
 
 export const MAX_ENTRY = 100_000_000;
@@ -81,12 +85,12 @@ export function shiftMonth(month: string, by: number): string {
 
 export function monthLabel(month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long", year: "numeric" });
 }
 
 export function dayLabel(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 export type MonthTotal = { month: string; income: number; expenses: number; remaining: number };
@@ -94,14 +98,14 @@ export type MonthTotal = { month: string; income: number; expenses: number; rema
 /** "2026-11" -> "Nov" */
 export function shortMonth(month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "short" });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "short" });
 }
 
 /** Heading for a day in the entries list: "Today", "Yesterday", or "Mon, 24 Nov". */
 export function dayHeading(iso: string, now: Date = new Date()): string {
-  if (iso === todayISO(now)) return "Today";
+  if (iso === todayISO(now)) return t("Today");
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (iso === todayISO(yesterday)) return "Yesterday";
+  if (iso === todayISO(yesterday)) return t("Yesterday");
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  return new Date(y, m - 1, d).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
 }

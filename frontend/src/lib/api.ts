@@ -1,3 +1,4 @@
+import { getLang, t } from "../i18n";
 import { supabase } from "./supabase";
 
 /**
@@ -41,18 +42,19 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+        "X-Lang": getLang(), // the server answers in the same language
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(0, "Could not reach ArthSaathi. Please check your internet and try again.");
+    throw new ApiError(0, t("Could not reach ArthSaathi. Please check your internet and try again."));
   }
   return handle<T>(res);
 }
 
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    let detail = "Something went wrong. Please try again.";
+    let detail = t("Something went wrong. Please try again.");
     let fields: string[] = [];
     try {
       const body = await res.json();

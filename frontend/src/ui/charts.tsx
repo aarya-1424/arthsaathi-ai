@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { t } from "../i18n";
 
 /**
  * Lightweight charts drawn with SVG (no heavy chart library), so they load fast on cheap phones.
@@ -38,7 +39,7 @@ export function Donut(props: {
 
   const description = total > 0
     ? `${props.label}: ` + segments.map((s) => `${s.label} ${inr(s.value)} (${Math.round((s.value / total) * 100)}%)`).join(", ")
-    : `${props.label}: no data yet`;
+    : t("{label}: no data yet", { label: props.label });
 
   let start = 0;
   return (
@@ -248,7 +249,7 @@ export function AreaChart(props: { labels: string[]; series: AreaSeries[]; label
   const colW = n <= 1 ? plotW : plotW / (n - 1);
 
   const monthText = (i: number) => `${labels[i]}: ` + series.map((s) => `${s.label} ${inr(s.values[i] ?? 0)}`).join(", ");
-  const description = n > 0 ? `${props.label}: ` + labels.map((_, i) => monthText(i)).join("; ") : `${props.label}: no data yet`;
+  const description = n > 0 ? `${props.label}: ` + labels.map((_, i) => monthText(i)).join("; ") : t("{label}: no data yet", { label: props.label });
 
   const tipW = 168;
   const tipLeft = n > 0 ? Math.min(Math.max(xAt(active) - tipW / 2, 0), width - tipW) : 0;

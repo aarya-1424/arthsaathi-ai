@@ -1,4 +1,5 @@
 import { Check, X } from "lucide-react";
+import { t } from "../i18n";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -54,7 +55,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-xl font-semibold">{props.title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink-800 hover:text-text">
             <X size={20} aria-hidden="true" />
           </button>
         </div>

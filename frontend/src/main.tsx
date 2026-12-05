@@ -4,6 +4,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/600.css";
 import App from "./App";
+import { LanguageProvider } from "./i18n";
 import "./index.css";
 
 // Low-memory phones (2 GB or less) skip the heavy glass blur so the app stays smooth.
@@ -24,12 +25,14 @@ if (DesignPreview !== null) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {showPreview && DesignPreview ? (
-      <Suspense fallback={null}>
-        <DesignPreview />
-      </Suspense>
-    ) : (
-      <App />
-    )}
+    <LanguageProvider>
+      {showPreview && DesignPreview ? (
+        <Suspense fallback={null}>
+          <DesignPreview />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </LanguageProvider>
   </StrictMode>,
 );

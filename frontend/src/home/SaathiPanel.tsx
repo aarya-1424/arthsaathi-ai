@@ -1,6 +1,7 @@
 import { ChevronRight, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { t } from "../i18n";
 import { currentMonth } from "../money/types";
 import { Card, Skeleton } from "../ui/components";
 import { aiReady, useAiInsights } from "./aiInsights";
@@ -33,17 +34,17 @@ export function SaathiPanel() {
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/15 text-accent"><Sparkles size={18} aria-hidden="true" /></span>
         <div>
-          <p className="font-semibold">Your Saathi</p>
-          <p className="text-xs text-muted">Next steps for you</p>
+          <p className="font-semibold">{t("Your Saathi")}</p>
+          <p className="text-xs text-muted">{t("Next steps for you")}</p>
         </div>
       </div>
       {!actions && !failed && (
-        <div role="status" aria-label="Looking at your month" className="flex flex-col gap-2">
+        <div role="status" aria-label={t("Looking at your month")} className="flex flex-col gap-2">
           <Skeleton className="h-12 rounded-xl" />
           <Skeleton className="h-12 rounded-xl" />
         </div>
       )}
-      {failed && <p className="text-sm text-muted">Next steps will show here once we can load your month.</p>}
+      {failed && <p className="text-sm text-muted">{t("Next steps will show here once we can load your month.")}</p>}
       {actions && actions.length > 0 && (
         <ul className="flex flex-col gap-2 text-sm">
           {actions.map((a) => (
@@ -61,7 +62,7 @@ export function SaathiPanel() {
         </ul>
       )}
       <p className="text-xs text-muted">
-        {fromAi ? "Suggested by AI from your own numbers, and checked by ArthSaathi." : "Based on what you've recorded, your goals and your profile."}
+        {fromAi ? t("Suggested by AI from your own numbers, and checked by ArthSaathi.") : t("Based on what you've recorded, your goals and your profile.")}
       </p>
     </Card>
   );

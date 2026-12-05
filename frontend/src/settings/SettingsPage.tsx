@@ -1,6 +1,7 @@
 import { Download, KeyRound, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { t, useLanguage } from "../i18n";
 import { useDemo } from "../demo/demoContext";
 import { PageLink } from "../demo/PageLink";
 import { api, ApiError } from "../lib/api";
@@ -28,51 +29,72 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-muted">Your account, your choices and your data.</p>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("Settings")}</h1>
+        <p className="mt-1 text-muted">{t("Your account, your choices and your data.")}</p>
       </div>
 
       <Card className="flex flex-col gap-4">
-        <h2 className="font-semibold">Account</h2>
+        <h2 className="font-semibold">{t("Account")}</h2>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 text-sm">
-            <p className="text-muted">{demo ? "Signed in as" : "Email"}</p>
+            <p className="text-muted">{demo ? t("Signed in as") : t("Email")}</p>
             <p className="truncate">{email}</p>
           </div>
           {!demo && (
-            <Button onClick={() => setSheet("password")}><KeyRound size={16} aria-hidden="true" />Change password</Button>
+            <Button onClick={() => setSheet("password")}><KeyRound size={16} aria-hidden="true" />{t("Change password")}</Button>
           )}
         </div>
       </Card>
+
+      <LanguageCard />
 
       <AiSettingsCard />
 
       <DataCard onDone={showToast} />
 
       <Card className="flex flex-col gap-3 border-danger/30">
-        <h2 className="font-semibold">Delete account</h2>
+        <h2 className="font-semibold">{t("Delete account")}</h2>
         <p className="text-sm text-muted">
-          Deletes your account and everything stored with it: your profile, entries, budgets, goals and any AI text. This cannot be undone.
+          {t("Deletes your account and everything stored with it: your profile, entries, budgets, goals and any AI text. This cannot be undone.")}
         </p>
         {demo ? (
-          <p className="text-sm text-muted">This is a demo, so there is no account to delete.</p>
+          <p className="text-sm text-muted">{t("This is a demo, so there is no account to delete.")}</p>
         ) : (
-          <div><Button variant="danger" onClick={() => setSheet("delete")}><Trash2 size={16} aria-hidden="true" />Delete my account</Button></div>
+          <div><Button variant="danger" onClick={() => setSheet("delete")}><Trash2 size={16} aria-hidden="true" />{t("Delete my account")}</Button></div>
         )}
       </Card>
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <PageLink to="/privacy" className={linkClass}>Privacy</PageLink>
-        <PageLink to="/terms" className={linkClass}>Terms</PageLink>
-        <PageLink to="/disclaimer" className={linkClass}>Disclaimer</PageLink>
+        <PageLink to="/privacy" className={linkClass}>{t("Privacy")}</PageLink>
+        <PageLink to="/terms" className={linkClass}>{t("Terms")}</PageLink>
+        <PageLink to="/disclaimer" className={linkClass}>{t("Disclaimer")}</PageLink>
       </p>
 
       {sheet === "password" && (
-        <ChangePassword onClose={() => setSheet(null)} onSaved={() => { setSheet(null); showToast("Password changed"); }} />
+        <ChangePassword onClose={() => setSheet(null)} onSaved={() => { setSheet(null); showToast(t("Password changed")); }} />
       )}
       {sheet === "delete" && <DeleteAccount email={email} onClose={() => setSheet(null)} />}
       {toast}
     </div>
+  );
+}
+
+/** Choose the language of the whole website. Each option is written in its own language, so anyone can find theirs. */
+function LanguageCard() {
+  const { lang, setLang } = useLanguage();
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 id="language-title" className="font-semibold">{t("Language")}</h2>
+      <p className="text-sm text-muted">{t("Choose the language for ArthSaathi on this device.")}</p>
+      <div role="group" aria-labelledby="language-title" className="flex flex-wrap gap-3">
+        <Button lang="en" variant={lang === "en" ? "primary" : "secondary"} aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+          English
+        </Button>
+        <Button lang="hi" variant={lang === "hi" ? "primary" : "secondary"} aria-pressed={lang === "hi"} onClick={() => setLang("hi")}>
+          हिन्दी
+        </Button>
+      </div>
+    </Card>
   );
 }
 
@@ -87,9 +109,9 @@ function DataCard({ onDone }: { onDone: (message: string) => void }) {
       const data = await fetchAccountExport();
       if (kind === "data") downloadFile(`${exportName("data")}.json`, JSON.stringify(data, null, 2), "application/json");
       else downloadFile(`${exportName("entries")}.csv`, entriesCsv(data.entries), "text/csv;charset=utf-8");
-      onDone("Download started");
+      onDone(t("Download started"));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "We couldn't prepare your download. Please try again.");
+      setError(e instanceof ApiError ? e.message : t("We couldn't prepare your download. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -97,16 +119,16 @@ function DataCard({ onDone }: { onDone: (message: string) => void }) {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold">Your data</h2>
+      <h2 className="font-semibold">{t("Your data")}</h2>
       <p className="text-sm text-muted">
-        Download a copy of everything ArthSaathi stores for you. The file is made for you on the spot and saved to this device.
+        {t("Download a copy of everything ArthSaathi stores for you. The file is made for you on the spot and saved to this device.")}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button disabled={busy} onClick={() => download("data")}><Download size={16} aria-hidden="true" />Download everything</Button>
-        <Button disabled={busy} onClick={() => download("entries")}><Download size={16} aria-hidden="true" />Entries for Excel</Button>
+        <Button disabled={busy} onClick={() => download("data")}><Download size={16} aria-hidden="true" />{t("Download everything")}</Button>
+        <Button disabled={busy} onClick={() => download("entries")}><Download size={16} aria-hidden="true" />{t("Entries for Excel")}</Button>
       </div>
       <p className="text-xs text-muted">
-        "Download everything" is one file with your profile, entries, budgets, goals and AI text. "Entries for Excel" is a simple table of your income and spending.
+        {t("\"{everything}\" is one file with your profile, entries, budgets, goals and AI text. \"{excel}\" is a simple table of your income and spending.", { everything: t("Download everything"), excel: t("Entries for Excel") })}
       </p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </Card>
@@ -123,32 +145,32 @@ function ChangePassword({ onClose, onSaved }: { onClose: () => void; onSaved: ()
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (password.length < MIN_PASSWORD) return setError(`Password must be at least ${MIN_PASSWORD} characters.`);
-    if (password !== again) return setError("The two passwords don't match.");
+    if (password.length < MIN_PASSWORD) return setError(t("Password must be at least {count} characters.", { count: MIN_PASSWORD }));
+    if (password !== again) return setError(t("The two passwords don't match."));
     setBusy(true);
     setError("");
     const { error: err } = await supabase.auth.updateUser({ password });
     setBusy(false);
-    if (err) setError("We couldn't change your password. Please choose a stronger one, or sign out and in again and retry.");
+    if (err) setError(t("We couldn't change your password. Please choose a stronger one, or sign out and in again and retry."));
     else onSaved();
   }
 
   return (
-    <Sheet title="Change password" onClose={onClose}>
+    <Sheet title={t("Change password")} onClose={onClose}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={`${id}-new`}>New password</label>
+          <label htmlFor={`${id}-new`}>{t("New password")}</label>
           <input id={`${id}-new`} className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-          <p className="text-xs text-muted">At least {MIN_PASSWORD} characters.</p>
+          <p className="text-xs text-muted">{t("At least {count} characters.", { count: MIN_PASSWORD })}</p>
         </div>
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={`${id}-again`}>Type it again</label>
+          <label htmlFor={`${id}-again`}>{t("Type it again")}</label>
           <input id={`${id}-again`} className={fieldClass} type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" />
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" variant="primary" disabled={busy}>{busy ? "Please wait..." : "Save new password"}</Button>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={busy}>{busy ? t("Please wait...") : t("Save new password")}</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
         </div>
       </form>
     </Sheet>
@@ -172,14 +194,14 @@ function DeleteAccount({ email, onClose }: { email: string; onClose: () => void 
     const { error: wrong } = await supabase.auth.signInWithPassword({ email, password });
     if (wrong) {
       setBusy(false);
-      return setError("That password is not correct.");
+      return setError(t("That password is not correct."));
     }
     // Step 2: delete.
     try {
       await api("/account/delete", { method: "POST", body: { confirm: "DELETE" } });
     } catch (err) {
       setBusy(false);
-      return setError(err instanceof ApiError ? err.message : "We could not delete your account just now. Please try again.");
+      return setError(err instanceof ApiError ? err.message : t("We could not delete your account just now. Please try again."));
     }
     // Step 3: forget the login on this device and say goodbye on the front page.
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
@@ -187,24 +209,24 @@ function DeleteAccount({ email, onClose }: { email: string; onClose: () => void 
   }
 
   return (
-    <Sheet title="Delete your account?" onClose={onClose}>
+    <Sheet title={t("Delete your account?")} onClose={onClose}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted">
-          This permanently deletes your profile, every entry, budget and goal, and any AI text saved for you. We cannot bring it back.
-          If you want a copy, close this and use "Download everything" first.
+          {t("This permanently deletes your profile, every entry, budget and goal, and any AI text saved for you. We cannot bring it back.")}{" "}
+          {t("If you want a copy, close this and use \"{button}\" first.", { button: t("Download everything") })}
         </p>
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={`${id}-password`}>Your password</label>
+          <label htmlFor={`${id}-password`}>{t("Your password")}</label>
           <input id={`${id}-password`} className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </div>
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={`${id}-word`}>Type DELETE to confirm</label>
+          <label htmlFor={`${id}-word`}>{t("Type {word} to confirm", { word: "DELETE" })}</label>
           <input id={`${id}-word`} className={fieldClass} value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" variant="danger" disabled={busy || !ready}>{busy ? "Deleting..." : "Delete my account forever"}</Button>
-          <Button variant="ghost" onClick={onClose}>Keep my account</Button>
+          <Button type="submit" variant="danger" disabled={busy || !ready}>{busy ? t("Deleting...") : t("Delete my account forever")}</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Keep my account")}</Button>
         </div>
       </form>
     </Sheet>
