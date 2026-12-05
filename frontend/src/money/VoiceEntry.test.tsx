@@ -42,7 +42,7 @@ test("yesterday and today are understood", () => {
 });
 
 test("when the sentence doesn't say, nothing is guessed", () => {
-  expect(parseSpokenEntry("300")).toEqual({ kind: null, amount: 300, category: null, description: null, daysAgo: null });
+  expect(parseSpokenEntry("300")).toEqual({ kind: null, amount: 300, category: null, description: null, daysAgo: null, monthly: false });
   expect(parseSpokenEntry("something 120")).toMatchObject({ kind: null, category: null, amount: 120 });
   expect(parseSpokenEntry("petrol").amount).toBeNull();
 });

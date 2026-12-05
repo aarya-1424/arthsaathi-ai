@@ -32,6 +32,8 @@ HI: dict[str, str] = {
     "Something went wrong. Please try again.": "कुछ गड़बड़ हो गई। एक बार फिर ट्राई करें।",
     "We could not reach the database. Please try again in a moment.": "अभी डेटा लोड नहीं हो पा रहा। थोड़ी देर में फिर ट्राई करें।",
     "We couldn't find that entry. It may have been deleted.": "ये एंट्री नहीं मिली। शायद डिलीट हो चुकी है।",
+    "We couldn't find that repeating entry. It may have been deleted.": "ये हर महीने वाली एंट्री नहीं मिली। शायद डिलीट हो चुकी है।",
+    "You can have up to 50 repeating entries.": "हर महीने वाली एंट्रीज़ ज़्यादा से ज़्यादा 50 हो सकती हैं।",
     "We couldn't find that goal. It may have been deleted.": "ये गोल नहीं मिला। शायद डिलीट हो चुका है।",
     "We couldn't find that shop. It may have been deleted.": "ये दुकान नहीं मिली। शायद डिलीट हो चुकी है।",
     "We couldn't find that line. It may have been deleted.": "ये लाइन नहीं मिली। शायद डिलीट हो चुकी है।",

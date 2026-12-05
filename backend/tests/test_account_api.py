@@ -23,6 +23,7 @@ class FakeSupabase:
             "financial_profiles": [{"occupation": "salaried", "monthly_income": 28000, "monthly_expenses": 20000, "knowledge_level": "beginner"}],
             "transactions": [{"kind": "expense", "amount": 450, "occurred_on": "2026-11-10", "category": "food", "description": "Lunch", "notes": None, "created_at": "x"}],
             "budgets": [{"month": "2026-11-01", "category": "food", "amount": 5000}],
+            "recurring_entries": [{"kind": "expense", "amount": 9000, "category": "rent", "description": "Room rent", "day_of_month": 5, "next_on": "2026-12-05", "active": True, "created_at": "x"}],
             "goals": [{"name": "Laptop", "target_amount": 60000, "saved_amount": 15000, "target_date": None, "monthly_contribution": 5000, "priority": "medium", "notes": None, "created_at": "x"}],
             "ai_insights": [{"month": "2026-11-01", "payload": {"insights": []}, "updated_at": "x"}],
             "ai_usage": [{"day": "2026-11-26", "kind": "insights", "count": 2}],
@@ -68,6 +69,7 @@ def test_export_contains_everything_stored_for_the_person(supabase):
     assert d["profile"]["monthly_income"] == 28000
     assert d["entries"] == supabase.tables["transactions"]
     assert d["budgets"] == supabase.tables["budgets"]
+    assert d["repeating_entries"] == supabase.tables["recurring_entries"]
     assert d["goals"] == supabase.tables["goals"]
     assert d["udhaar"] == {
         "monthly_limit": 1000,

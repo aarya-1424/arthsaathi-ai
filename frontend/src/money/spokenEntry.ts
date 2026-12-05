@@ -17,6 +17,7 @@ export type SpokenEntry = {
   category: string | null;
   description: string | null;
   daysAgo: 0 | 1 | null; // "kal"/"yesterday" = 1, "aaj"/"today" = 0, nothing said = null
+  monthly: boolean; // "har mahine" / "every month": the person wants it to repeat
 };
 
 // Words are matched whole, in English, Roman Hinglish and Devanagari.
@@ -52,6 +53,7 @@ const INCOME_CATEGORY_WORDS: [string, string[]][] = [
 ];
 
 const YESTERDAY = ["kal", "yesterday", "कल"];
+const MONTHLY = ["every month", "each month", "monthly", "per month", "har mahine", "har mahina", "har month", "हर महीने", "हर महीना", "हर मंथ", "मंथली"];
 const TODAY = ["aaj", "today", "आज"];
 
 // Little words that carry no meaning in a description ("on", "pe", "ke liye", "rupees" etc.).
@@ -84,12 +86,13 @@ export function parseSpokenEntry(spoken: string): SpokenEntry {
 
   const category = kind === "income" ? incomeCategory : kind === "expense" ? findCategory(text, EXPENSE_CATEGORY_WORDS) : null;
   const daysAgo: 0 | 1 | null = has(text, YESTERDAY) ? 1 : has(text, TODAY) ? 0 : null;
+  const monthly = has(text, MONTHLY);
 
   // What is left after taking out the kind, date and filler words becomes the description.
   let rest = item;
-  for (const words of [INCOME_WORDS, EXPENSE_WORDS, YESTERDAY, TODAY, FILLER]) rest = rest.replace(wordRe(words), " ");
+  for (const words of [MONTHLY, INCOME_WORDS, EXPENSE_WORDS, YESTERDAY, TODAY, FILLER]) rest = rest.replace(wordRe(words), " ");
   rest = rest.replace(/[.,;:!?।]+/g, " ").replace(/\s+/g, " ").trim();
   const description = rest ? (rest[0].toUpperCase() + rest.slice(1)).slice(0, 120) : null;
 
-  return { kind, amount, category, description, daysAgo };
+  return { kind, amount, category, description, daysAgo, monthly };
 }

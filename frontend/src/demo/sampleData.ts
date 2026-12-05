@@ -7,9 +7,11 @@
  * The real maths lives on the server and is tested there.
  */
 import { locale, t } from "../i18n";
-import { currentMonth, shiftMonth } from "../money/types";
+import { currentMonth, shiftMonth, todayISO } from "../money/types";
+import { type RecurringRule } from "../money/recurring";
 
-type Row = { id: string; kind: "income" | "expense"; amount: number; occurred_on: string; category: string; description: string | null; notes: string | null; created_at: string };
+type Row = { id: string; kind: "income" | "expense"; amount: number; occurred_on: string; category: string; description: string | null; notes: string | null; created_at: string; recurring_id?: string | null };
+type Rule = RecurringRule;
 type SampleGoal = { id: string; name: string; target_amount: number; saved_amount: number; target_date: string | null; monthly_contribution: number | null; priority: string; notes: string | null; created_at: string };
 
 const PROFILE = {
@@ -25,6 +27,7 @@ const PROFILE = {
 let profile = structuredClone(PROFILE);
 let rows: Row[] = [];
 let budgets: Record<string, { category: string; amount: number }[]> = {};
+let rules: Rule[] = [];
 let goals: SampleGoal[] = [];
 let aiEnabled = false;
 let aiDecided = false;
@@ -65,6 +68,15 @@ export function startSampleData(options: { aiOn: boolean }) {
       if (happened(day)) rows.push({ id: `s${n++}`, kind: "expense", amount, occurred_on: `${m}-${pad(day)}`, category, description, notes: null, created_at: "" });
     }
   });
+  // Salary, rent and the bike EMI repeat every month: their entries carry the rule's id.
+  const nextOn = (day: number) => (day > today ? `${now}-${pad(day)}` : `${shiftMonth(now, 1)}-${pad(day)}`);
+  rules = [
+    { id: "r1", kind: "income", amount: 32000, category: "salary", description: "Salary", day_of_month: 1, next_on: nextOn(1), active: true },
+    { id: "r2", kind: "expense", amount: 9000, category: "rent", description: "Room rent", day_of_month: 3, next_on: nextOn(3), active: true },
+    { id: "r3", kind: "expense", amount: 2500, category: "emi", description: "Bike loan EMI", day_of_month: 5, next_on: nextOn(5), active: true },
+  ];
+  const ruleFor: Record<string, string> = { Salary: "r1", "Room rent": "r2", "Bike loan EMI": "r3" };
+  rows = rows.map((r) => (r.description && ruleFor[r.description] ? { ...r, recurring_id: ruleFor[r.description] } : r));
   goals = [
     { id: "g1", name: "Emergency fund", target_amount: 100000, saved_amount: 45000, target_date: `${shiftMonth(now, 12)}-28`, monthly_contribution: 5000, priority: "high", notes: "Six months of expenses, slowly", created_at: "1" },
     { id: "g2", name: "Laptop for design work", target_amount: 60000, saved_amount: 15000, target_date: `${shiftMonth(now, 6)}-28`, monthly_contribution: 5000, priority: "medium", notes: "For freelance projects", created_at: "2" },
@@ -389,6 +401,34 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     }
     goals = goals.map((x) => (x.id === goalId ? { ...x, ...(body as Partial<SampleGoal>) } : x));
     return reply(withProgress(goals.find((x) => x.id === goalId)!));
+  }
+  if (path === "/api/recurring/apply") return reply({ added: [] });
+  if (path === "/api/recurring" && method === "GET") return reply({ rules: [...rules].sort((a, b) => Number(b.active) - Number(a.active) || a.next_on.localeCompare(b.next_on)) });
+  if (path === "/api/recurring" && method === "POST") {
+    const { start_on, ...rest } = body as unknown as Omit<Rule, "id" | "day_of_month" | "next_on" | "active"> & { start_on: string };
+    const rule: Rule = { ...rest, id: `r${Date.now()}`, day_of_month: Number(start_on.slice(8, 10)), next_on: start_on, active: true };
+    const added: Row[] = [];
+    if (start_on <= todayISO()) {
+      added.push({ id: `n${Date.now()}`, kind: rule.kind, amount: rule.amount, occurred_on: start_on, category: rule.category, description: rule.description, notes: null, created_at: new Date().toISOString(), recurring_id: rule.id });
+      rows.push(...added);
+      const [y, m] = start_on.split("-").map(Number);
+      rule.next_on = `${shiftMonth(`${y}-${pad(m)}`, 1)}-${pad(Math.min(rule.day_of_month, 28))}`;
+    }
+    rules.push(rule);
+    return reply({ rule, added }, 201);
+  }
+  if (path.startsWith("/api/recurring/")) {
+    const id = path.split("/").pop();
+    const rule = rules.find((r) => r.id === id);
+    if (!rule) return reply({ detail: t("We couldn't find that repeating entry. It may have been deleted.") }, 404);
+    if (method === "PUT") {
+      Object.assign(rule, body);
+      return reply({ rule, added: [] });
+    }
+    if (method === "DELETE") {
+      rules = rules.filter((r) => r.id !== id);
+      return reply(null, 204);
+    }
   }
   if (path === "/api/budgets") {
     if (method === "PUT") budgets[month] = body.limits ?? [];

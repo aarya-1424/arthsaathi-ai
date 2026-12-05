@@ -67,6 +67,7 @@ class EntryOut(BaseModel):
     description: str | None
     notes: str | None
     created_at: datetime
+    recurring_id: UUID | None = None  # set when a repeating entry added this
 
 
 class EntryList(BaseModel):

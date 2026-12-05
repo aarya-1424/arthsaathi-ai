@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
@@ -9,13 +9,14 @@ import { Sheet, useToast } from "../ui/overlays";
 import { BudgetEditor } from "./BudgetEditor";
 import { categoryIcon } from "./categoryIcons";
 import { EntryForm } from "./EntryForm";
+import { RecurringManager } from "./RecurringManager";
 import {
   categoryLabel, currentMonth, dayHeading, monthLabel, shiftMonth, shortMonth, todayISO,
   type BudgetLimit, type Entry, type MonthTotal, type Summary,
 } from "./types";
 
 type Data = { summary: Summary; entries: Entry[]; truncated: boolean; budget: BudgetLimit[]; trend: MonthTotal[] | null };
-type Panel = { type: "none" } | { type: "add" } | { type: "edit"; entry: Entry } | { type: "budget" };
+type Panel = { type: "none" } | { type: "add" } | { type: "edit"; entry: Entry } | { type: "budget" } | { type: "recurring" };
 
 /** English here; shown with t() so it follows the chosen language. */
 const STATUS_TEXT = { ok: "On track", near: "Close to limit", over: "Over limit" };
@@ -181,6 +182,7 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
           <div className="flex flex-wrap gap-3">
             <Button variant="primary" onClick={() => setPanel({ type: "add" })}><Plus size={18} aria-hidden="true" />{t("Add entry")}</Button>
             <Button onClick={() => setPanel({ type: "budget" })}>{data.budget.length ? t("Edit budget") : t("Set budget")}</Button>
+            <Button onClick={() => setPanel({ type: "recurring" })}><Repeat size={16} aria-hidden="true" />{t("Repeating entries")}</Button>
           </div>
 
           {(hasTrendData || s.categories.length > 0) && (
@@ -267,7 +269,10 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
                               <Icon size={18} aria-hidden="true" />
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="truncate font-medium">{title}</span>
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate font-medium">{title}</span>
+                                {e.recurring_id && <Repeat size={12} className="shrink-0 text-muted" role="img" aria-label={t("Repeats every month")} />}
+                              </span>
                               {e.description && <span className="truncate text-xs text-muted">{category}</span>}
                             </span>
                             <span className={cn("shrink-0 font-semibold", e.kind === "income" ? "text-success" : "text-text")}>
@@ -311,7 +316,7 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       {/* Forms open as pop-ups, so the page underneath stays where it was. */}
       {panel.type === "add" && (
         <Sheet title={t("Add an entry")} onClose={closePanel}>
-          <EntryForm defaultDate={month === thisMonth ? todayISO() : `${month}-01`} onSaved={() => saved(t("Entry added"))} onCancel={closePanel} />
+          <EntryForm defaultDate={month === thisMonth ? todayISO() : `${month}-01`} onSaved={(repeating) => saved(repeating ? t("Repeating entry saved") : t("Entry added"))} onCancel={closePanel} />
         </Sheet>
       )}
       {panel.type === "edit" && (
@@ -322,6 +327,11 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       {panel.type === "budget" && data && (
         <Sheet title={t("Budget for {month}", { month: monthLabel(month) })} onClose={closePanel}>
           <BudgetEditor month={month} current={data.budget} onSaved={() => saved(t("Budget saved"))} onCancel={closePanel} />
+        </Sheet>
+      )}
+      {panel.type === "recurring" && (
+        <Sheet title={t("Repeating entries")} onClose={closePanel}>
+          <RecurringManager onClose={closePanel} onChanged={(message) => { showToast(message); load(); }} />
         </Sheet>
       )}
       {toast}

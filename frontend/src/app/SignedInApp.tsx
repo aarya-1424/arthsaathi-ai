@@ -18,6 +18,8 @@ import { PageLink } from "../demo/PageLink";
 import { UdhaarPage } from "../udhaar/UdhaarPage";
 import { AppShell } from "../ui/AppShell";
 import { Button, Card } from "../ui/components";
+import { useToast } from "../ui/overlays";
+import { addedMessage, type Applied } from "../money/recurring";
 import { LogoMark } from "../ui/Logo";
 import { FullScreen } from "./FullScreen";
 
@@ -148,13 +150,21 @@ export default function SignedInApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const demo = useDemo();
+  const [toast, showToast] = useToast(6000);
 
   const load = useCallback(() => {
     setError("");
-    api<Profile>("/profile")
-      .then(setProfile)
+    // Repeating entries (salary, rent, EMIs) that are due are added first, at the same time as the
+    // profile loads, so every page already shows them. If this fails, the app still opens.
+    const applied = api<Applied>("/recurring/apply", { method: "POST" }).catch(() => null);
+    Promise.all([api<Profile>("/profile"), applied])
+      .then(([p, a]) => {
+        setProfile(p);
+        const message = a && Array.isArray(a.added) ? addedMessage(a.added) : null;
+        if (message) showToast(message);
+      })
       .catch((e) => setError(e instanceof ApiError ? e.message : t("Something went wrong. Please try again.")));
-  }, []);
+  }, [showToast]);
 
   useEffect(load, [load]);
 
@@ -215,6 +225,7 @@ export default function SignedInApp() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {toast}
     </AppShell>
   );
 }
