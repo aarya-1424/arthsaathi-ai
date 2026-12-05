@@ -21,7 +21,7 @@ from app.dashboard.insights import Action, Insight, label, month_and_year, month
 from app.i18n import tr
 from app.money.calc import MonthSummary, previous_month
 
-PROMPT_VERSION = "3"  # change this when the prompt or the facts change shape, so saved answers are refreshed
+PROMPT_VERSION = "4"  # change this when the prompt or the facts change shape, so saved answers are refreshed
 
 MAX_INSIGHTS = 4
 MAX_ACTIONS = 3
@@ -181,8 +181,8 @@ Never show the names of the fields in the facts (such as money_spent or over_by)
 
 HINDI_INSTRUCTIONS = """
 
-LANGUAGE: The person reads Hindi. Write every "text" and "basis" in simple, everyday Hindi in Devanagari script, the way a helpful friend talks, using "आप". Common money words people already use may stay as they are said, written in Devanagari, such as बजट, EMI, लोन. Use "अब तक" for "so far". Category and month names may be written in Hindi (for example खाना, किराया, नवंबर).
-All the number rules above still apply: write amounts with digits 0-9, the rupee sign and Indian commas exactly as in the facts (₹1,50,000). Never write a number as a Hindi word (दो, सौ, हज़ार, लाख, करोड़, आधा, दोगुना). Never mention निवेश, शेयर, म्यूचुअल फंड, सोना, बीमा, टैक्स, बैंक or new loans."""
+LANGUAGE: The person reads Hindi. Write every "text" and "basis" in casual, everyday spoken Hindi (Hinglish) in Devanagari script, the way a friend talks on WhatsApp, using "आप". Mix in the English words people really use, written in Devanagari: बजट, लिमिट, गोल, प्लान, सेव, एंट्री, इनकम, खर्च, टोटल. Avoid formal or textbook Hindi (not सीमा, लक्ष्य, योजना, व्यय, राशि). Use "अब तक" for "so far". Category and month names may be in Hindi or Hinglish (खाना, किराया, शॉपिंग, नवंबर).
+All the number rules above still apply: write amounts with digits 0-9, the rupee sign and Indian commas exactly as in the facts (₹1,50,000). Never write a number as a Hindi word (दो, सौ, हज़ार, लाख, करोड़, आधा, दोगुना). Never mention निवेश, शेयर मार्केट, म्यूचुअल फंड, सोना, बीमा, टैक्स, बैंक or new loans."""
 
 
 def system_prompt(lang: str = "en") -> str:

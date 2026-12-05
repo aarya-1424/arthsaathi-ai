@@ -1,9 +1,9 @@
 /** Hindi for text used in many places: shared buttons, dates, categories, errors. */
 export const COMMON: Record<string, string> = {
   // errors and loading
-  "Could not reach ArthSaathi. Please check your internet and try again.": "ArthSaathi से जुड़ नहीं पाए। कृपया अपना इंटरनेट देखें और फिर से कोशिश करें।",
-  "Something went wrong. Please try again.": "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
-  "Try again": "फिर से कोशिश करें",
+  "Could not reach ArthSaathi. Please check your internet and try again.": "ArthSaathi से कनेक्ट नहीं हो पाया। कृपया अपना इंटरनेट चेक करें और फिर ट्राई करें।",
+  "Something went wrong. Please try again.": "कुछ गड़बड़ हो गई। एक बार फिर ट्राई करें।",
+  "Try again": "फिर ट्राई करें",
   "Close": "बंद करें",
   "Choose a date": "तारीख चुनें",
   "Today": "आज",
@@ -11,10 +11,10 @@ export const COMMON: Record<string, string> = {
 
   // money in
   "Salary": "सैलरी",
-  "Pocket money / allowance": "जेब खर्च / भत्ता",
+  "Pocket money / allowance": "पॉकेट मनी / जेब खर्च",
   "Freelance / part-time": "फ़्रीलांस / पार्ट-टाइम",
   "Business": "बिज़नेस",
-  "Other": "अन्य",
+  "Other": "बाकी",
 
   // money out
   "Rent": "किराया",
@@ -22,10 +22,10 @@ export const COMMON: Record<string, string> = {
   "Groceries": "राशन",
   "Transport": "आना-जाना",
   "Education": "पढ़ाई",
-  "Medical": "दवा-इलाज",
-  "Bills & utilities": "बिल",
+  "Medical": "मेडिकल",
+  "Bills & utilities": "बिल्स",
   "Shopping": "शॉपिंग",
   "Family": "परिवार",
-  "Entertainment": "मनोरंजन",
+  "Entertainment": "एंटरटेनमेंट",
   "Loan EMIs": "लोन EMI",
 };

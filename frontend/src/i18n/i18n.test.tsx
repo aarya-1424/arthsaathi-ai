@@ -52,7 +52,7 @@ test("the code has some wrapped text, so the scan above really ran", () => {
 test("t() fills in values and falls back to English for anything unknown", () => {
   expect(t("Try again")).toBe("Try again");
   setLangForTests("hi");
-  expect(t("Try again")).toBe("फिर से कोशिश करें");
+  expect(t("Try again")).toBe("फिर ट्राई करें");
   expect(t("A sentence nobody translated")).toBe("A sentence nobody translated");
   expect(t("Hello {name}, {name}", { name: "Riya" })).toBe("Hello Riya, Riya");
   expect(locale()).toBe("hi-IN");
@@ -72,7 +72,7 @@ test("the switch shows the other language, remembers the choice and marks the pa
   render(<LanguageProvider><LanguageToggle /><Message /></LanguageProvider>);
   expect(screen.getByText("Try again")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Switch to Hindi/ }));
-  expect(screen.getByText("फिर से कोशिश करें")).toBeInTheDocument();
+  expect(screen.getByText("फिर ट्राई करें")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Switch to English/ })).toHaveTextContent("English");
   expect(getLang()).toBe("hi");
   expect(window.localStorage.getItem("arthsaathi.lang")).toBe("hi");
