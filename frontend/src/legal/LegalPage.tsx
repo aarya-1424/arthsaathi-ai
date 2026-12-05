@@ -58,8 +58,9 @@ const DOCS: Record<LegalKind, Doc> = {
         heading: "AI insights (optional, off until you turn it on)",
         points: [
           "If you turn on AI insights, ArthSaathi sends a summary of your numbers to an AI service run by Groq, Inc., which writes the insights and next steps on your Home page.",
-          "What is sent: your totals for the month, spending by category, budgets, savings goals (including the names you gave them) and profile answers such as occupation, age range, dependents, usual income and expenses.",
-          "What is never sent: your name, your email address, your state, your notes, the descriptions of individual entries or your udhaar notebook.",
+          "What is sent: your totals for the month, spending by category, budgets, savings goals (including the names you gave them), profile answers such as occupation, age range, dependents, usual income and expenses, your repeating entries (name, amount and day), the total udhaar you still have to pay, and the lines in \"What ArthSaathi remembers\" in Settings.",
+          "What is never sent: your name, your email address, your state, the notes and descriptions of individual entries, or the shops and items in your udhaar notebook.",
+          "\"What ArthSaathi remembers\" holds only what you typed there or said yes to. You can change or delete any line, or forget everything, in Settings at any time.",
           "Groq processes this in the United States. Groq states that it does not keep this data by default, and may keep limited logs for up to 30 days to fix problems or investigate misuse.",
           "ArthSaathi works out every amount itself and checks the AI's wording against your records before showing it. AI text can still be imperfect, so treat it as a helpful summary, not advice.",
           "You can turn AI insights off at any time in Settings. Turning it off stops the sharing and deletes the AI-written text saved for you.",

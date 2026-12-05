@@ -15,6 +15,9 @@ from app.config import Settings, get_settings
 from app.db import Database
 from app.goals.repo import get_goals_repo
 from app.main import app
+from app.memory.repo import get_memory_repo
+from app.recurring.repo import get_recurring_repo
+from app.udhaar.repo import get_udhaar_repo
 from app.money.repo import get_money_repo
 from app.schemas.money import today_in_india
 
@@ -86,6 +89,22 @@ class FakeRepo:
         self.rows[month_start.isoformat()] = {"facts_hash": facts_hash, "payload": payload, "updated_at": "2026-11-26T10:00:00+00:00"}
 
 
+class FakeList:
+    """Remembered notes, repeating entries and udhaar lines: just lists the test can change."""
+
+    def __init__(self, state):
+        self.state = state
+
+    def remembered(self):
+        return self.state["memories"]
+
+    def rules(self):
+        return self.state["rules"]
+
+    def all_lines(self):
+        return self.state["udhaar"]
+
+
 class FakeAI:
     model = "test-model"
 
@@ -112,7 +131,11 @@ def world():
         entry("expense", 4500, "food", "2026-11-10"), entry("expense", 3800, "shopping", "2026-11-12"),
     ]
     money.limits = [{"category": "food", "amount": 5000}, {"category": "shopping", "amount": 3000}]
-    state = {"money": money, "goals": goals, "repo": repo, "ai": ai, "profile": None}
+    state = {"money": money, "goals": goals, "repo": repo, "ai": ai, "profile": None, "memories": [], "rules": [], "udhaar": []}
+    lists = FakeList(state)
+    app.dependency_overrides[get_memory_repo] = lambda: lists
+    app.dependency_overrides[get_recurring_repo] = lambda: lists
+    app.dependency_overrides[get_udhaar_repo] = lambda: lists
     app.dependency_overrides[get_current_user] = lambda: USER
     app.dependency_overrides[get_money_repo] = lambda: money
     app.dependency_overrides[get_goals_repo] = lambda: goals
@@ -422,3 +445,72 @@ def test_delete_where_refuses_to_run_without_a_filter(monkeypatch):
     repo, _ = make_repo(monkeypatch, [])
     with pytest.raises(ValueError):
         repo._db.delete_where("ai_insights")
+
+
+# ---------- what ArthSaathi remembers, repeating entries and udhaar ----------
+
+def facts_sent(world):
+    return json.loads(world["ai"].calls[-1]["user"].split("\n", 1)[1])
+
+
+def test_remembered_notes_repeating_entries_and_udhaar_reach_the_ai(world):
+    world["memories"] = ["I send 5,000 home to my parents every month", "Saving for my sister's wedding [next year]"]
+    world["rules"] = [
+        {"kind": "income", "amount": 28000, "category": "salary", "description": None, "day_of_month": 1, "active": True},
+        {"kind": "expense", "amount": 8000, "category": "rent", "description": "Room rent", "day_of_month": 2, "active": True},
+        {"kind": "expense", "amount": 999, "category": "utilities", "description": "Paused wifi", "day_of_month": 9, "active": False},
+    ]
+    world["udhaar"] = [
+        {"shop_id": "a", "kind": "purchase", "amount": 500, "occurred_on": "2026-11-20"},
+        {"shop_id": "a", "kind": "payment", "amount": 200, "occurred_on": "2026-11-22"},
+        {"shop_id": "b", "kind": "payment", "amount": 100, "occurred_on": "2026-11-22"},  # paid in advance: not a debt
+    ]
+    assert get().json()["status"] == "ready"
+    facts = facts_sent(world)
+    assert facts["what_the_person_asked_us_to_remember"] == ["I send 5,000 home to my parents every month", "Saving for my sister's wedding next year"]
+    assert facts["added_by_itself_every_month"] == [
+        {"what": "Salary", "money": "comes in", "amount": 28000, "day_of_month": 1},
+        {"what": "Room rent", "money": "goes out", "amount": 8000, "day_of_month": 2},
+    ]
+    assert facts["udhaar_still_to_pay_at_shops"] == 300
+
+
+def test_a_number_from_a_remembered_note_may_be_used(world):
+    world["memories"] = ["I send 5,000 home every month"]
+    world["ai"].reply = {
+        "insights": [
+            {"tone": "info", "text": "After the ₹5,000 you send home, food is your biggest cost.", "basis": "Your notes and entries."},
+            {"tone": "good", "text": "You've kept ₹11,700 of the ₹28,000 you received so far.", "basis": "Your entries."},
+        ],
+        "actions": [],
+    }
+    assert len(get().json()["insights"]) == 2
+
+
+def test_changing_what_is_remembered_gives_a_fresh_answer(world):
+    get()
+    world["memories"] = ["Saving for a bike"]
+    get()
+    assert len(world["ai"].calls) == 2
+
+
+def test_nothing_remembered_means_nothing_extra_is_sent(world):
+    get()
+    facts = facts_sent(world)
+    for key in ("what_the_person_asked_us_to_remember", "added_by_itself_every_month", "udhaar_still_to_pay_at_shops"):
+        assert key not in facts
+
+
+def test_remembered_notes_alone_are_enough_to_write_about(world):
+    world["money"].entries, world["money"].limits = [], []
+    world["memories"] = ["Saving for a bike"]
+    world["ai"].reply = {
+        "insights": [
+            {"tone": "info", "text": "You told us you are saving for a bike. A goal can help you plan for it.", "basis": "What you asked us to remember."},
+            {"tone": "info", "text": "Add your entries this month to see where your money goes.", "basis": "Your entries."},
+        ],
+        "actions": [{"text": "Make a goal for your bike", "to": "/goals", "add": False}],
+    }
+    assert get().json()["status"] == "ready"
+    assert facts_sent(world) == {"month": "November 2026", "month_is_still_running": True, "days_left_in_month": 4,
+                                 "this_month": "nothing recorded yet", "what_the_person_asked_us_to_remember": ["Saving for a bike"]}
