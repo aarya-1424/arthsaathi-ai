@@ -83,4 +83,6 @@ export const MONEY: Record<string, string> = {
   "No limit": "कोई लिमिट नहीं",
   "Total budget: {amount}": "टोटल बजट: {amount}",
   "Save budget": "बजट सेव करें",
+  "Like: \"Spent 200 on petrol\" or \"Salary 30,000 aayi\"": "जैसे: \"पेट्रोल पर 200 खर्च किए\" या \"सैलरी 30,000 आई\"",
+  "I couldn't hear the amount. Please type it.": "अमाउंट सुनाई नहीं दिया। टाइप कर दें।",
 };

@@ -3,6 +3,8 @@ import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { Button, cn, fieldClass } from "../ui/components";
 import { AmountInput, DateField, selectClass } from "../ui/fields";
+import { VoicePanel } from "../voice/VoicePanel";
+import { parseSpokenEntry } from "./spokenEntry";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAX_ENTRY, todayISO, type Entry, type EntryInput, type Kind } from "./types";
 
 /** The form for adding a new entry, or changing one (when `editing` is given). Shown inside a pop-up. */
@@ -23,6 +25,24 @@ export function EntryForm(props: { editing?: Entry; defaultDate: string; onSaved
   function switchKind(next: Kind) {
     setKind(next);
     setCategory(""); // categories differ for money in and money out
+  }
+
+  // Voice: "petrol pe 200 kharch kiye" fills the boxes below. Nothing is saved until the person presses Save.
+  const [heard, setHeard] = useState("");
+  function onHeard(text: string) {
+    const spoken = parseSpokenEntry(text);
+    setHeard(text);
+    if (spoken.kind && spoken.kind !== kind) switchKind(spoken.kind);
+    if (spoken.amount !== null) setAmount(String(spoken.amount));
+    if (spoken.category) setCategory(spoken.category);
+    if (spoken.description) setDescription(spoken.description);
+    if (spoken.daysAgo !== null) {
+      const now = new Date();
+      setDate(todayISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - spoken.daysAgo)));
+    }
+    if (spoken.amount === null) setError(t("I couldn't hear the amount. Please type it."));
+    else if (!spoken.category) setError(t("Please choose a category."));
+    else setError("");
   }
 
   async function onSubmit(ev: FormEvent) {
@@ -64,6 +84,14 @@ export function EntryForm(props: { editing?: Entry; defaultDate: string; onSaved
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-label={e ? t("Change entry") : t("Add entry")}>
+      {!e && (
+        <VoicePanel
+          onHeard={onHeard}
+          heard={heard}
+          exampleEnglish={t("Like: \"Spent 200 on petrol\" or \"Salary 30,000 aayi\"")}
+          exampleHindi='जैसे: "पेट्रोल पर 200 खर्च किए" या "सैलरी 30000 आई"'
+        />
+      )}
       <fieldset className="flex gap-1 rounded-full border border-line bg-ink-950 p-1">
         <legend className="sr-only">{t("Money in or out?")}</legend>
         {toggle("expense", t("I spent"))}
