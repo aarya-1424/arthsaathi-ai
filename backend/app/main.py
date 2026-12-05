@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import account, ai, dashboard, goals, health, me, money, profile, recurring, udhaar
+from app.api import account, ai, dashboard, goals, health, me, memory, money, profile, recurring, udhaar
 from app.config import get_settings
 from app.i18n import get_lang, tr
 
@@ -73,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(account.router, prefix="/api")
     app.include_router(udhaar.router, prefix="/api")
     app.include_router(recurring.router, prefix="/api")
+    app.include_router(memory.router, prefix="/api")
     return app
 
 

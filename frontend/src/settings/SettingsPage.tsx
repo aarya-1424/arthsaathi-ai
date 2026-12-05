@@ -7,6 +7,7 @@ import { PageLink } from "../demo/PageLink";
 import { api, ApiError } from "../lib/api";
 import { leaveTo } from "../lib/leave";
 import { supabase } from "../lib/supabase";
+import { MemoryCard } from "../memory/MemoryCard";
 import { AiSettingsCard } from "../profile/AiSettingsCard";
 import { Button, Card, fieldClass } from "../ui/components";
 import { Sheet, useToast } from "../ui/overlays";
@@ -49,6 +50,8 @@ export function SettingsPage() {
       <LanguageCard />
 
       <AiSettingsCard />
+
+      <MemoryCard onDone={showToast} />
 
       <DataCard onDone={showToast} />
 

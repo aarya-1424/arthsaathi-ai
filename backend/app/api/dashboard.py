@@ -14,6 +14,10 @@ from app.dashboard import ai_insights
 from app.dashboard.insights import build_actions, build_insights
 from app.db import Database, get_db
 from app.goals.repo import GoalsRepo, get_goals_repo
+from app.memory.repo import MemoryRepo, get_memory_repo
+from app.recurring.repo import RecurringRepo, get_recurring_repo
+from app.udhaar.calc import shop_totals, total_owed
+from app.udhaar.repo import UdhaarRepo, get_udhaar_repo
 from app.money.calc import Entry, Limit, MonthSummary, month_bounds, month_list, monthly_totals, previous_month, summarize
 from app.money.repo import SUMMARY_LIMIT, MoneyRepo, get_money_repo
 from app.schemas.goals import GoalOut
@@ -100,6 +104,9 @@ def ai_dashboard(
     goals_repo: Annotated[GoalsRepo, Depends(get_goals_repo)],
     profile: Annotated[dict[str, Any] | None, Depends(get_ai_profile)],
     repo: Annotated[AIRepo, Depends(get_ai_repo)],
+    memory: Annotated[MemoryRepo, Depends(get_memory_repo)],
+    recurring: Annotated[RecurringRepo, Depends(get_recurring_repo)],
+    udhaar: Annotated[UdhaarRepo, Depends(get_udhaar_repo)],
     ai: Annotated[AIClient | None, Depends(get_ai_client)],
     settings: Annotated[Settings, Depends(get_settings)],
     today: Annotated[date, Depends(today_in_india)],
@@ -122,7 +129,11 @@ def ai_dashboard(
         return {"status": "off", "decided": prefs["decided"], "available": ai is not None}
 
     summary, _ = load_month(month, money, month_list(month, 2))
-    facts = ai_insights.build_facts(summary, load_goals(goals_repo, today), profile, today)
+    owed = total_owed(shop_totals((r["shop_id"], r["kind"], r["amount"], str(r["occurred_on"])) for r in udhaar.all_lines()).values())
+    facts = ai_insights.build_facts(
+        summary, load_goals(goals_repo, today), profile, today,
+        memories=memory.remembered(), fixed=recurring.rules(), udhaar_owed=owed,
+    )
     if not ai_insights.has_content(facts):
         return {"status": "empty"}
 

@@ -44,6 +44,7 @@ def export_my_data(
         "entries": db.select_all("transactions", ENTRY_COLUMNS, order="occurred_on.asc,created_at.asc"),
         "budgets": db.select_all("budgets", BUDGET_COLUMNS, order="month.asc,category.asc"),
         "repeating_entries": db.select_all("recurring_entries", "kind,amount,category,description,day_of_month,next_on,active,created_at", order="created_at.asc"),
+        "remembered": db.select_all("memories", "source,text,forgotten,created_at", order="created_at.asc"),
         "goals": db.select_all("goals", GOAL_COLUMNS, order="created_at.asc"),
         "udhaar": {
             "monthly_limit": profile.get("udhaar_monthly_limit"),

@@ -5,8 +5,9 @@
 import { APP } from "./app";
 import { COMMON } from "./common";
 import { LANDING } from "./landing";
+import { MEMORY } from "./memory";
 import { MONEY } from "./money";
 import { PROFILE } from "./profile";
 import { UDHAAR } from "./udhaar";
 
-export const HI: Record<string, string> = { ...COMMON, ...LANDING, ...PROFILE, ...APP, ...MONEY, ...UDHAAR };
+export const HI: Record<string, string> = { ...COMMON, ...LANDING, ...PROFILE, ...APP, ...MONEY, ...UDHAAR, ...MEMORY };

@@ -28,6 +28,14 @@ let profile = structuredClone(PROFILE);
 let rows: Row[] = [];
 let budgets: Record<string, { category: string; amount: number }[]> = {};
 let rules: Rule[] = [];
+// What the sample person asked ArthSaathi to remember. Noticed ones keep the English text and are translated when shown.
+type SampleMemory = { id: string; source: "you" | "noticed"; text: string | null; key: string | null; created_at: string };
+let memories: SampleMemory[] = [];
+const NOTICES: [string, string][] = [
+  ["salary_day:1", "Your salary comes on day 1 of every month."],
+  ["pays_rent", "You pay rent every month."],
+  ["sends_family", "You send money to your family most months."],
+];
 let goals: SampleGoal[] = [];
 let aiEnabled = false;
 let aiDecided = false;
@@ -74,6 +82,11 @@ export function startSampleData(options: { aiOn: boolean }) {
     { id: "r1", kind: "income", amount: 32000, category: "salary", description: "Salary", day_of_month: 1, next_on: nextOn(1), active: true },
     { id: "r2", kind: "expense", amount: 9000, category: "rent", description: "Room rent", day_of_month: 3, next_on: nextOn(3), active: true },
     { id: "r3", kind: "expense", amount: 2500, category: "emi", description: "Bike loan EMI", day_of_month: 5, next_on: nextOn(5), active: true },
+  ];
+  memories = [
+    { id: "m1", source: "you", text: "I send ₹5,000 home to my parents every month.", key: null, created_at: "1" },
+    { id: "m2", source: "you", text: "My sister starts college next year and I pay part of her fees.", key: null, created_at: "2" },
+    { id: "m3", source: "noticed", text: "Your salary comes on day 1 of every month.", key: "salary_day:1", created_at: "3" },
   ];
   const ruleFor: Record<string, string> = { Salary: "r1", "Room rent": "r2", "Bike loan EMI": "r3" };
   rows = rows.map((r) => (r.description && ruleFor[r.description] ? { ...r, recurring_id: ruleFor[r.description] } : r));
@@ -379,6 +392,7 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
       entries: [...rows].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)).map(({ kind, amount, occurred_on, category, description, notes }) => ({ kind, amount, occurred_on, category, description, notes })),
       budgets: Object.entries(budgets).flatMap(([m, list]) => list.map((b) => ({ month: `${m}-01`, ...b }))),
       goals: goals.map(({ id: _id, ...g }) => g),
+      remembered: memories.map((m) => ({ source: m.source, text: m.text && (m.source === "noticed" ? t(m.text) : m.text), forgotten: m.text === null, created_at: m.created_at })),
       ai: { insights_turned_on: aiEnabled, saved_insights: [], daily_use: [] },
     });
   }
@@ -402,6 +416,7 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     goals = goals.map((x) => (x.id === goalId ? { ...x, ...(body as Partial<SampleGoal>) } : x));
     return reply(withProgress(goals.find((x) => x.id === goalId)!));
   }
+  if (path === "/api/memory" || path.startsWith("/api/memory/")) return memoryResponse(path, method, body);
   if (path === "/api/recurring/apply") return reply({ added: [] });
   if (path === "/api/recurring" && method === "GET") return reply({ rules: [...rules].sort((a, b) => Number(b.active) - Number(a.active) || a.next_on.localeCompare(b.next_on)) });
   if (path === "/api/recurring" && method === "POST") {
@@ -454,4 +469,46 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     }
   }
   return reply({ detail: t("This isn't available in the demo.") }, 404);
+}
+
+/** "What ArthSaathi remembers" in the demo: the same answers as the server, kept in the browser only. */
+function memoryResponse(path: string, method: string, body: Record<string, unknown>): Promise<Response> {
+  const shown = (m: SampleMemory) => ({ id: m.id, source: m.source, text: m.source === "noticed" ? t(m.text!) : m.text!, created_at: m.created_at });
+  const answered = new Set(memories.map((m) => m.key));
+  const notFound = () => reply({ detail: t("We couldn't find that. It may have been deleted.") }, 404);
+  if (path === "/api/memory" && method === "GET") {
+    return reply({
+      memories: memories.filter((m) => m.text !== null).map(shown),
+      suggestions: NOTICES.filter(([key]) => !answered.has(key)).map(([key, text]) => ({ key, text: t(text) })),
+      limit: 30,
+    });
+  }
+  if (path === "/api/memory" && method === "POST") {
+    const m: SampleMemory = { id: `m${Date.now()}`, source: "you", text: String(body.text), key: null, created_at: new Date().toISOString() };
+    memories.push(m);
+    return reply(shown(m), 201);
+  }
+  if (path === "/api/memory" && method === "DELETE") {
+    memories = memories.filter((m) => m.source === "noticed").map((m) => ({ ...m, text: null }));
+    return reply(null, 204);
+  }
+  if (path === "/api/memory/suggestions") {
+    const notice = NOTICES.find(([key]) => key === body.key);
+    if (!notice) return reply({ detail: "That suggestion is no longer available." }, 404);
+    const m: SampleMemory = { id: `m${Date.now()}`, source: "noticed", text: body.keep ? notice[1] : null, key: notice[0], created_at: new Date().toISOString() };
+    memories.push(m);
+    return reply({ memory: body.keep ? shown(m) : null });
+  }
+  const m = memories.find((x) => x.id === path.split("/").pop() && x.text !== null);
+  if (!m) return notFound();
+  if (method === "PUT") {
+    m.text = String(body.text);
+    return reply(shown(m));
+  }
+  if (method === "DELETE") {
+    if (m.source === "you" && m.key === null) memories = memories.filter((x) => x !== m);
+    else m.text = null;
+    return reply(null, 204);
+  }
+  return notFound();
 }
