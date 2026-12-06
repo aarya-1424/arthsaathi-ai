@@ -417,6 +417,12 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     return reply(withProgress(goals.find((x) => x.id === goalId)!));
   }
   if (path === "/api/memory" || path.startsWith("/api/memory/")) return memoryResponse(path, method, body);
+  if (path === "/api/documents/read") return documentResponse(String(body.kind));
+  if (path === "/api/transactions/bulk") {
+    const entries = (body.entries ?? []) as Omit<Row, "id" | "created_at" | "notes">[];
+    entries.forEach((e, i) => rows.push({ ...e, notes: null, id: `d${Date.now()}${i}`, created_at: new Date().toISOString() }));
+    return reply({ added: entries.length }, 201);
+  }
   if (path === "/api/recurring/apply") return reply({ added: [] });
   if (path === "/api/recurring" && method === "GET") return reply({ rules: [...rules].sort((a, b) => Number(b.active) - Number(a.active) || a.next_on.localeCompare(b.next_on)) });
   if (path === "/api/recurring" && method === "POST") {
@@ -511,4 +517,25 @@ function memoryResponse(path: string, method: string, body: Record<string, unkno
     return reply(null, 204);
   }
   return notFound();
+}
+
+/** "Add from a document" in the demo: the chosen file is NOT read or sent anywhere. A sample result is shown instead. */
+function documentResponse(kind: string): Promise<Response> {
+  const today = new Date().getDate();
+  const day = (d: number) => `${currentMonth()}-${pad(Math.max(1, Math.min(d, today)))}`;
+  const found = (e: { kind: "income" | "expense"; amount: number; occurred_on: string; category: string; description: string }) => ({
+    ...e, date_guessed: false,
+    duplicate: rows.some((r) => r.occurred_on === e.occurred_on && r.amount === e.amount && r.kind === e.kind),
+  });
+  const entries =
+    kind === "receipt" ? [found({ kind: "expense", amount: 1240, occurred_on: day(today), category: "groceries", description: "Big Bazaar" })]
+    : kind === "salary_slip" ? [found({ kind: "income", amount: 32000, occurred_on: day(1), category: "salary", description: `Salary ${monthName(currentMonth())}` })]
+    : [
+        found({ kind: "income", amount: 32000, occurred_on: day(1), category: "salary", description: "Salary" }),
+        found({ kind: "expense", amount: 9000, occurred_on: day(2), category: "rent", description: "Room rent" }),
+        found({ kind: "expense", amount: 349, occurred_on: day(today - 2), category: "utilities", description: "Mobile recharge" }),
+        found({ kind: "expense", amount: 180, occurred_on: day(today - 1), category: "transport", description: "Auto to office" }),
+        found({ kind: "expense", amount: 620, occurred_on: day(today), category: "food", description: "Dinner with friends" }),
+      ];
+  return reply({ kind, entries, dropped: 0, truncated: false });
 }

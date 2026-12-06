@@ -31,6 +31,9 @@ class MoneyRepo:
     def create(self, row: dict[str, Any]) -> dict[str, Any]:
         return self.db.insert("transactions", row, ENTRY_COLUMNS)
 
+    def create_many(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return self.db.insert_many("transactions", rows, ENTRY_COLUMNS)
+
     def replace(self, entry_id: str, row: dict[str, Any]) -> dict[str, Any] | None:
         rows = self.db.update_returning("transactions", row, ENTRY_COLUMNS, id=entry_id)
         return rows[0] if rows else None
