@@ -67,6 +67,17 @@ const DOCS: Record<LegalKind, Doc> = {
         ],
       },
       {
+        heading: "Adding entries from a document (optional)",
+        points: [
+          "In My Money you can add entries from a bill, a bank or UPI statement, or a salary slip. This happens only when you choose a file yourself.",
+          "ArthSaathi does not store the document: not the file, not its words. Only the entries you tick and add are saved, like entries you type.",
+          "A PDF is opened on your own device. Only its words are sent, and account, card and phone numbers, PAN, IFSC, UPI IDs and email addresses are hidden first. A PDF password stays on your device.",
+          "A photo, or a scanned PDF, is sent as a picture, so anything visible in it is shared. Cover or crop what you do not want to share.",
+          "The words or pictures go to the same AI service (Groq, Inc., in the United States) to find the date, amount and category. This works even if AI insights are turned off, because you start it yourself each time.",
+          "AI can misread a document. Nothing is added until you check the list and press Add.",
+        ],
+      },
+      {
         heading: "Where it is kept and who can see it",
         points: [
           "Your data is stored in a database hosted by Supabase in Mumbai, India. The website is served by Vercel and the app server runs on Render.",

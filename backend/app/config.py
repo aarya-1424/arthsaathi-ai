@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     ai_timeout_seconds: float = 30.0
     # How many times a day one user's insights may be re-written by the AI (protects the AI bill).
     ai_insights_daily_limit: int = 5
+    # Reads photos of bills, statements and salary slips. Must be a Groq model that accepts images.
+    ai_vision_model: str = "qwen/qwen3.8-27b"
+    ai_documents_daily_limit: int = 10  # documents one person can have read in a day
 
     @property
     def cors_origin_list(self) -> list[str]:

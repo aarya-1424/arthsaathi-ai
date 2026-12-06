@@ -88,6 +88,10 @@ class Database:
     def insert(self, table: str, row: dict[str, Any], columns: str) -> dict[str, Any]:
         return self._request("POST", table, params=[("select", columns)], json=row, prefer="return=representation")[0]
 
+    def insert_many(self, table: str, rows: list[dict[str, Any]], columns: str) -> list[dict[str, Any]]:
+        """Adds several rows in one go: either all are saved or none. Every row needs the same fields."""
+        return self._request("POST", table, params=[("select", columns)], json=rows, prefer="return=representation")
+
     def upsert(self, table: str, row: dict[str, Any], on_conflict: str, columns: str) -> dict[str, Any]:
         rows = self._request(
             "POST", table,

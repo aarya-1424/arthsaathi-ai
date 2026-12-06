@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Repeat, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DocumentReader } from "../documents/DocumentReader";
 import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { rupees } from "../profile/types";
@@ -16,7 +17,7 @@ import {
 } from "./types";
 
 type Data = { summary: Summary; entries: Entry[]; truncated: boolean; budget: BudgetLimit[]; trend: MonthTotal[] | null };
-type Panel = { type: "none" } | { type: "add" } | { type: "edit"; entry: Entry } | { type: "budget" } | { type: "recurring" };
+type Panel = { type: "none" } | { type: "add" } | { type: "edit"; entry: Entry } | { type: "budget" } | { type: "recurring" } | { type: "document" };
 
 /** English here; shown with t() so it follows the chosen language. */
 const STATUS_TEXT = { ok: "On track", near: "Close to limit", over: "Over limit" };
@@ -181,6 +182,7 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
 
           <div className="flex flex-wrap gap-3">
             <Button variant="primary" onClick={() => setPanel({ type: "add" })}><Plus size={18} aria-hidden="true" />{t("Add entry")}</Button>
+            <Button onClick={() => setPanel({ type: "document" })}><ScanLine size={16} aria-hidden="true" />{t("Add from a document")}</Button>
             <Button onClick={() => setPanel({ type: "budget" })}>{data.budget.length ? t("Edit budget") : t("Set budget")}</Button>
             <Button onClick={() => setPanel({ type: "recurring" })}><Repeat size={16} aria-hidden="true" />{t("Repeating entries")}</Button>
           </div>
@@ -327,6 +329,11 @@ export function MoneyPage(props: { startAdding?: boolean } = {}) {
       {panel.type === "budget" && data && (
         <Sheet title={t("Budget for {month}", { month: monthLabel(month) })} onClose={closePanel}>
           <BudgetEditor month={month} current={data.budget} onSaved={() => saved(t("Budget saved"))} onCancel={closePanel} />
+        </Sheet>
+      )}
+      {panel.type === "document" && (
+        <Sheet title={t("Add from a document")} onClose={closePanel}>
+          <DocumentReader onSaved={saved} onCancel={closePanel} />
         </Sheet>
       )}
       {panel.type === "recurring" && (
