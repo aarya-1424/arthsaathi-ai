@@ -46,6 +46,7 @@ def export_my_data(
         "repeating_entries": db.select_all("recurring_entries", "kind,amount,category,description,day_of_month,next_on,active,created_at", order="created_at.asc"),
         "remembered": db.select_all("memories", "source,text,forgotten,created_at", order="created_at.asc"),
         "goals": db.select_all("goals", GOAL_COLUMNS, order="created_at.asc"),
+        "scheme_answers": db.select_one("scheme_answers", "gender,income_tax_payer,area,work,pf_or_esic,updated_at", user_id=user.id),
         "udhaar": {
             "monthly_limit": profile.get("udhaar_monthly_limit"),
             "shops": [{"name": s["name"], "created_at": s["created_at"]} for s in shops],
