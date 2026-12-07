@@ -19,6 +19,8 @@ export const DOCUMENTS: Record<string, string> = {
   "Take a photo": "फ़ोटो लें",
   "Choose a photo or PDF": "फ़ोटो या PDF चुनें",
   "One PDF, or up to 3 photos of the same document. PDFs with a password work too.": "एक PDF, या एक ही डॉक्यूमेंट की 3 तक फ़ोटो। पासवर्ड वाले PDF भी चलते हैं।",
+  "No document handy? In the demo you can use a sample one. Nothing is sent to the AI here: the demo shows sample entries.": "पास में कोई डॉक्यूमेंट नहीं? डेमो में आप सैंपल वाला यूज़ कर सकते हैं। यहाँ AI को कुछ नहीं भेजा जाता: डेमो सैंपल एंट्रीज़ दिखाता है।",
+  "Try a sample document": "सैंपल डॉक्यूमेंट ट्राई करें",
   "Please choose a photo (JPG or PNG) or a PDF.": "फ़ोटो (JPG या PNG) या PDF चुनें।",
   "That file is too large. Please choose a smaller one.": "ये फ़ाइल बहुत बड़ी है। छोटी फ़ाइल चुनें।",
   "Please choose one PDF, or up to 3 photos.": "एक PDF या ज़्यादा से ज़्यादा 3 फ़ोटो चुनें।",
