@@ -48,6 +48,7 @@ If it sounds like a government form, a textbook or a news channel, rewrite it.
 | month / this month | महीना / इस महीने |
 | Save | सेव करें |
 | Cancel | कैंसल |
+| Schemes / government schemes | स्कीम्स / सरकारी स्कीम्स (official scheme names keep "योजना", e.g. प्रधानमंत्री जन धन योजना) |
 | Delete | डिलीट करें |
 | Edit / Change | एडिट करें |
 | Sign in | साइन इन |

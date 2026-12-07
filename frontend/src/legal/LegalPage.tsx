@@ -37,6 +37,7 @@ const DOCS: Record<LegalKind, Doc> = {
           "Your udhaar notebook, if you use it: the shop names you type, what you bought on credit, what you paid, and any monthly limit you set.",
           "Voice input in Udhaar is optional. Your phone's browser turns your speech into text (in Chrome this is done by Google's speech service). ArthSaathi receives only that text, and never receives or stores your voice.",
           "If you turn on AI insights: your choice, the AI-written insights we show you, and a count of how many times a day they were refreshed.",
+          "If you answer the optional questions on the Schemes page: whether you are a woman, a man or another gender, whether you pay income tax, whether you live in a village or a city, whether your salary has PF or ESIC, and the kinds of work you picked. They are used only to show which government schemes may fit you. They are never sent to the AI service, and you can clear them at any time on that page.",
         ],
       },
       {

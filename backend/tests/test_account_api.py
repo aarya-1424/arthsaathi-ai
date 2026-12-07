@@ -28,6 +28,7 @@ class FakeSupabase:
             "goals": [{"name": "Laptop", "target_amount": 60000, "saved_amount": 15000, "target_date": None, "monthly_contribution": 5000, "priority": "medium", "notes": None, "created_at": "x"}],
             "ai_insights": [{"month": "2026-11-01", "payload": {"insights": []}, "updated_at": "x"}],
             "ai_usage": [{"day": "2026-11-26", "kind": "insights", "count": 2}],
+            "scheme_answers": [{"gender": "female", "income_tax_payer": False, "area": "urban", "work": [], "pf_or_esic": None, "updated_at": "x"}],
             "udhaar_shops": [{"id": "shop-internal-id", "name": "Sharma Kirana", "created_at": "x"}],
             "udhaar_entries": [{"shop_id": "shop-internal-id", "kind": "purchase", "amount": 30, "item": "Maggi", "occurred_on": "2026-11-20", "created_at": "x", "edited_at": None}],
         }
@@ -73,6 +74,7 @@ def test_export_contains_everything_stored_for_the_person(supabase):
     assert d["repeating_entries"] == supabase.tables["recurring_entries"]
     assert d["goals"] == supabase.tables["goals"]
     assert d["remembered"] == supabase.tables["memories"]
+    assert d["scheme_answers"] == supabase.tables["scheme_answers"][0]
     assert d["udhaar"] == {
         "monthly_limit": 1000,
         "shops": [{"name": "Sharma Kirana", "created_at": "x"}],
@@ -105,7 +107,7 @@ def test_export_for_a_brand_new_account_is_mostly_empty(supabase):
         supabase.tables[name] = []
     d = client.get("/api/account/export").json()
     assert d["account"] == {"email": "riya@example.com", "name": None, "created_at": None}
-    assert d["profile"] is None
+    assert d["profile"] is None and d["scheme_answers"] is None
     assert (d["entries"], d["budgets"], d["goals"], d["remembered"]) == ([], [], [], [])
     assert d["udhaar"] == {"monthly_limit": None, "shops": [], "lines": []}
     assert d["ai"]["insights_turned_on"] is False

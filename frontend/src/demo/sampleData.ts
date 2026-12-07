@@ -44,6 +44,9 @@ type UdhaarLine = { id: string; shop_id: string; kind: "purchase" | "payment"; a
 let udhaarShops: { id: string; name: string }[] = [];
 let udhaarLines: UdhaarLine[] = [];
 let udhaarLimit: number | null = null;
+// The optional answers on the Schemes page. Start unanswered, like a new person.
+const NO_SCHEME_ANSWERS = { gender: null, income_tax_payer: null, area: null, work: [] as string[], pf_or_esic: null, updated_at: null as string | null };
+let schemeAnswers = { ...NO_SCHEME_ANSWERS };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -115,6 +118,7 @@ export function startSampleData(options: { aiOn: boolean }) {
   thisMonth.filter(([day]) => day <= today).forEach(([day, item, amount, hour], i) =>
     udhaarLines.push({ id: `ut${i}`, shop_id: "u1", kind: "purchase", amount, item, occurred_on: `${now}-${pad(day)}`, created_at: at(`${now}-${pad(day)}`, hour), edited_at: i === 2 ? at(`${now}-${pad(day)}`, hour + 1) : null, in_money: false }));
   udhaarLimit = 1000;
+  schemeAnswers = { ...NO_SCHEME_ANSWERS };
   profile = structuredClone(PROFILE);
   aiEnabled = options.aiOn;
   aiDecided = options.aiOn;
@@ -417,6 +421,11 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
     return reply(withProgress(goals.find((x) => x.id === goalId)!));
   }
   if (path === "/api/memory" || path.startsWith("/api/memory/")) return memoryResponse(path, method, body);
+  if (path === "/api/schemes/answers") {
+    if (method === "PUT") schemeAnswers = { ...NO_SCHEME_ANSWERS, ...(body as object), updated_at: new Date().toISOString() };
+    if (method === "DELETE") { schemeAnswers = { ...NO_SCHEME_ANSWERS }; return Promise.resolve(new Response(null, { status: 204 })); }
+    return reply(schemeAnswers);
+  }
   if (path === "/api/documents/read") return documentResponse(String(body.kind));
   if (path === "/api/transactions/bulk") {
     const entries = (body.entries ?? []) as Omit<Row, "id" | "created_at" | "notes">[];
