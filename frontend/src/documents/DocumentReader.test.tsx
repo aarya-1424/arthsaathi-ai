@@ -10,6 +10,7 @@ vi.mock("./readFile", async (original) => ({
   readFiles: (files: File[], password?: string) => opened.fn(files, password),
 }));
 
+import { DemoContext } from "../demo/demoContext";
 import { setLangForTests } from "../i18n";
 import { setApiOverride } from "../lib/api";
 import { todayISO } from "../money/types";
@@ -99,6 +100,21 @@ test("totals count only the ticked rows", () => {
 });
 
 // ---------- choosing and reading ----------
+
+test("in the demo, a sample document can be tried without choosing a file", async () => {
+  const user = userEvent.setup();
+  render(<DemoContext.Provider value={{ exit: vi.fn(), signUp: vi.fn() }}><DocumentReader onSaved={onSaved} onCancel={onCancel} /></DemoContext.Provider>);
+  await user.click(screen.getByRole("radio", { name: /Salary slip/ }));
+  await user.click(screen.getByRole("button", { name: "Try a sample document" }));
+  await screen.findByRole("list", { name: "Entries found in your document" });
+  expect(opened.fn).not.toHaveBeenCalled();
+  expect(calls[0]).toMatchObject({ path: "/api/documents/read", body: { kind: "salary_slip" } });
+});
+
+test("outside the demo there is no sample document button", () => {
+  render(<DocumentReader onSaved={onSaved} onCancel={onCancel} />);
+  expect(screen.queryByRole("button", { name: "Try a sample document" })).not.toBeInTheDocument();
+});
 
 test("the first screen says plainly what happens to the document", () => {
   render(<DocumentReader onSaved={onSaved} onCancel={onCancel} />);

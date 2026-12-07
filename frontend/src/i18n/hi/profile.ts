@@ -169,8 +169,8 @@ export const PROFILE: Record<string, string> = {
     "ArthSaathi में आपका जो भी डेटा है, उसकी पूरी कॉपी डाउनलोड करें। फ़ाइल उसी वक़्त बनती है और इसी डिवाइस पर सेव होती है।",
   "Download everything": "सब कुछ डाउनलोड करें",
   "Entries for Excel": "Excel के लिए एंट्री",
-  "\"{everything}\" is one file with your profile, entries, budgets, goals and AI text. \"{excel}\" is a simple table of your income and spending.":
-    "\"{everything}\" एक ही फ़ाइल है जिसमें आपकी प्रोफ़ाइल, एंट्री, बजट, गोल्स और AI वाला टेक्स्ट है। \"{excel}\" आपकी इनकम और खर्च की एक सिंपल टेबल है।",
+  "\"{everything}\" is one file with your profile, entries, repeating entries, budgets, goals, Udhaar, scheme answers, what ArthSaathi remembers and AI text. \"{excel}\" is a simple table of your income and spending.":
+    "\"{everything}\" एक ही फ़ाइल है जिसमें आपकी प्रोफ़ाइल, एंट्री, हर महीने वाली एंट्री, बजट, गोल्स, उधार, स्कीम वाले जवाब, ArthSaathi को याद बातें और AI वाला टेक्स्ट है। \"{excel}\" आपकी इनकम और खर्च की एक सिंपल टेबल है।",
   "Download started": "डाउनलोड शुरू हो गया",
   "We couldn't prepare your download. Please try again.": "आपका डाउनलोड तैयार नहीं हो पाया। एक बार फिर ट्राई करें।",
   "Delete account": "अकाउंट डिलीट करें",

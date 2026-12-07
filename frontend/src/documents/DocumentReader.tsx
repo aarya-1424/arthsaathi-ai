@@ -1,5 +1,6 @@
 import { Camera, FileText, FileUp, Landmark, Pencil, Receipt, ShieldCheck } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useDemo } from "../demo/demoContext";
 import { t } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import { categoryLabel, dayLabel, EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAX_ENTRY, todayISO, type Kind } from "../money/types";
@@ -60,6 +61,7 @@ export function DocumentReader(props: { onSaved: (message: string) => void; onCa
   const cameraInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const groupId = useId();
+  const demo = useDemo();
 
   async function read(files: File[], password?: string) {
     setError("");
@@ -72,6 +74,12 @@ export function DocumentReader(props: { onSaved: (message: string) => void; onCa
       setError(t(FILE_PROBLEMS[e instanceof CannotRead ? e.reason : "broken"]));
       return setStep({ name: "choose" });
     }
+    await send(content);
+  }
+
+  async function send(content: DocumentContent) {
+    setError("");
+    setStep({ name: "reading" });
     try {
       const result = await api<ReadResult>("/documents/read", { method: "POST", body: { kind, ...content } });
       const rows = result.entries.map((e, id) => ({ ...e, id, selected: !e.duplicate }));
@@ -233,6 +241,12 @@ export function DocumentReader(props: { onSaved: (message: string) => void; onCa
         <Button className="flex-1" onClick={() => fileInput.current?.click()}><FileUp size={16} aria-hidden="true" />{t("Choose a photo or PDF")}</Button>
       </div>
       <p className="text-xs text-muted">{t("One PDF, or up to 3 photos of the same document. PDFs with a password work too.")}</p>
+      {demo && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-line p-4">
+          <p className="text-xs text-muted">{t("No document handy? In the demo you can use a sample one. Nothing is sent to the AI here: the demo shows sample entries.")}</p>
+          <div><Button onClick={() => send({ text: "" })}><FileText size={16} aria-hidden="true" />{t("Try a sample document")}</Button></div>
+        </div>
+      )}
       <div><Button variant="ghost" onClick={props.onCancel}>{t("Cancel")}</Button></div>
     </div>
   );

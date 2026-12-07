@@ -1,5 +1,5 @@
 import {
-  ArrowRight, FileText, PlayCircle, Landmark, Languages, Lock, PieChart, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, Wallet,
+  ArrowRight, FileText, Landmark, Languages, Lock, MessageCircle, Mic, NotebookPen, PieChart, PlayCircle, Repeat, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, Wallet,
 } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { AuthSheet } from "../auth/AuthScreen";
@@ -282,10 +282,18 @@ function SpendingVisual() {
 
 // ---------- Features: what works today first, then what is on the way ----------
 
+/** Built and working: each of these can be tried in the demo. */
+const ALSO = [
+  { icon: NotebookPen, title: "Udhaar notebook", text: "Keep track of what you buy on credit at the local shop, and set a monthly limit." },
+  { icon: Mic, title: "Speak your entries", text: "Say \"petrol pe 200\" and the entry fills itself. Nothing is saved until you check it." },
+  { icon: Repeat, title: "Repeating entries", text: "Salary, rent, EMIs and bills are added by themselves every month." },
+  { icon: FileText, title: "Add from a document", text: "Read a bill, bank or UPI statement, or salary slip. The file is never stored." },
+  { icon: Landmark, title: "Government schemes", text: "See central schemes you may be eligible for, with links to official websites." },
+  { icon: Languages, title: "Hindi and English", text: "Use the whole app in English or in simple Hindi." },
+];
+
 const ON_THE_WAY = [
-  { icon: Languages, title: "Ask in Hindi or English", text: "Ask money questions in English, Hindi or Hinglish." },
-  { icon: FileText, title: "Documents explained", text: "Understand a salary slip or Form 16, only if you choose to upload it." },
-  { icon: Landmark, title: "Government schemes", text: "Find schemes you may be eligible for, with official sources." },
+  { icon: MessageCircle, title: "Ask ArthSaathi", text: "Ask money questions in English, Hindi or Hinglish, and get answers from your own numbers." },
 ];
 
 function Features() {
@@ -310,6 +318,24 @@ function Features() {
         </Tile>
       </div>
       <p className="-mt-4 text-xs text-muted">{t("The small pictures show sample numbers.")}</p>
+
+      <div aria-labelledby="also-title" role="group" className="flex flex-col gap-4 rounded-card border border-line p-5">
+        <h3 id="also-title" className="text-sm font-semibold">{t("Also in ArthSaathi")}</h3>
+        <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {ALSO.map((f) => (
+            <li key={f.title} className="flex gap-3 text-sm">
+              <f.icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-semibold">{t(f.title)}</span>
+                <span className="text-xs text-muted">{t(f.text)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <a href={DEMO_HREF} className="flex items-center gap-2 self-start text-sm font-semibold text-accent underline">
+          <PlayCircle size={16} aria-hidden="true" />{t("Try them all in the demo")}
+        </a>
+      </div>
 
       <div aria-labelledby="soon-title" role="group" className="flex flex-col gap-4 rounded-card border border-dashed border-line p-5">
         <h3 id="soon-title" className="text-sm font-semibold text-muted">{t("On the way")}</h3>

@@ -131,7 +131,7 @@ function DataCard({ onDone }: { onDone: (message: string) => void }) {
         <Button disabled={busy} onClick={() => download("entries")}><Download size={16} aria-hidden="true" />{t("Entries for Excel")}</Button>
       </div>
       <p className="text-xs text-muted">
-        {t("\"{everything}\" is one file with your profile, entries, budgets, goals and AI text. \"{excel}\" is a simple table of your income and spending.", { everything: t("Download everything"), excel: t("Entries for Excel") })}
+        {t("\"{everything}\" is one file with your profile, entries, repeating entries, budgets, goals, Udhaar, scheme answers, what ArthSaathi remembers and AI text. \"{excel}\" is a simple table of your income and spending.", { everything: t("Download everything"), excel: t("Entries for Excel") })}
       </p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </Card>

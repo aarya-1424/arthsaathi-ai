@@ -395,7 +395,14 @@ export function sampleResponse(url: string, init: { method: string; body?: unkno
       account: { email: null, name: profile.display_name, created_at: null }, profile: profile.financial,
       entries: [...rows].sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)).map(({ kind, amount, occurred_on, category, description, notes }) => ({ kind, amount, occurred_on, category, description, notes })),
       budgets: Object.entries(budgets).flatMap(([m, list]) => list.map((b) => ({ month: `${m}-01`, ...b }))),
+      repeating_entries: rules.map(({ id: _id, ...r }) => r),
       goals: goals.map(({ id: _id, ...g }) => g),
+      scheme_answers: schemeAnswers.updated_at ? schemeAnswers : null,
+      udhaar: {
+        monthly_limit: udhaarLimit,
+        shops: udhaarShops.map((shop) => ({ name: shop.name })),
+        lines: udhaarLines.map(({ shop_id, kind, amount, item, occurred_on, created_at, edited_at }) => ({ shop: udhaarShops.find((x) => x.id === shop_id)?.name ?? null, kind, amount, item, occurred_on, created_at, edited_at })),
+      },
       remembered: memories.map((m) => ({ source: m.source, text: m.text && (m.source === "noticed" ? t(m.text) : m.text), forgotten: m.text === null, created_at: m.created_at })),
       ai: { insights_turned_on: aiEnabled, saved_insights: [], daily_use: [] },
     });

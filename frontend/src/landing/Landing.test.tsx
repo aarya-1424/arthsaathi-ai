@@ -42,7 +42,13 @@ test("features lead with what works today; unfinished ones sit in a small 'On th
     "See where your money goes", "Budgets that guide you", "Six months at a glance", "Next steps, from your own numbers",
   ]);
   const soon = within(features).getByRole("group", { name: "On the way" });
-  expect(within(soon).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(soon).getAllByRole("listitem").map((li) => li.querySelector(".font-semibold")?.textContent)).toEqual(["Ask ArthSaathi"]);
+  // Everything built after the first launch is listed as working, with a way to try it in the demo.
+  const also = within(features).getByRole("group", { name: "Also in ArthSaathi" });
+  expect(within(also).getAllByRole("listitem").map((li) => li.querySelector(".font-semibold")?.textContent)).toEqual([
+    "Udhaar notebook", "Speak your entries", "Repeating entries", "Add from a document", "Government schemes", "Hindi and English",
+  ]);
+  expect(within(also).getByRole("link", { name: "Try them all in the demo" })).toHaveAttribute("href", "/demo");
   expect(within(soon).queryByText("Goals")).not.toBeInTheDocument(); // Goals is built now
   expect(within(features).getByRole("heading", { level: 3, name: "Goals you can reach" })).toBeInTheDocument();
   expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
