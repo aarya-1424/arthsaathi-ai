@@ -148,4 +148,15 @@ export const APP: Record<string, string> = {
   "Add money to goal": "गोल में पैसे जोड़ें",
   "You've saved {saved} of {target} so far.": "आपने अब तक {target} में से {saved} बचा लिए हैं।",
   "How much did you add?": "कितने पैसे जोड़े?",
+  // App on the phone (install, offline, new version)
+  "You're offline. ArthSaathi needs the internet to load and save your numbers. It will work again once you're connected.": "आप ऑफ़लाइन हैं। आपके नंबर लोड और सेव करने के लिए ArthSaathi को इंटरनेट चाहिए। कनेक्ट होते ही फिर से चलने लगेगा।",
+  "A new version of ArthSaathi is ready.": "ArthSaathi का नया वर्ज़न तैयार है।",
+  "Later": "बाद में",
+  "Refresh": "रिफ़्रेश करें",
+  "ArthSaathi on your phone": "फ़ोन पर ArthSaathi",
+  "ArthSaathi is installed on this device.": "ArthSaathi इस फ़ोन पर इंस्टॉल है।",
+  "Add ArthSaathi to your home screen. It opens like an app, without the browser bar, and tells you when a new version is ready.": "ArthSaathi को अपनी होम स्क्रीन पर जोड़ें। ये ऐप की तरह खुलता है, ब्राउज़र बार के बिना, और नया वर्ज़न आने पर बता देता है।",
+  "Install ArthSaathi": "ArthSaathi इंस्टॉल करें",
+  "Android: open this site in Chrome, tap the ⋮ menu, then \"Install app\" or \"Add to Home screen\".": "Android: ये साइट Chrome में खोलें, ⋮ मेन्यू दबाएँ, फिर \"Install app\" या \"Add to Home screen\" चुनें।",
+  "iPhone: open this site in Safari, tap the Share button, then \"Add to Home Screen\".": "iPhone: ये साइट Safari में खोलें, Share बटन दबाएँ, फिर \"Add to Home Screen\" चुनें।",
 };

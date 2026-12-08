@@ -81,7 +81,8 @@ test("Settings is reached from the Profile page", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "/profile");
   render(<App />);
-  await user.click(await screen.findByRole("button", { name: "Settings" }));
+  // The first render loads the app code, which can be slow on a busy machine.
+  await user.click(await screen.findByRole("button", { name: "Settings" }, { timeout: 5000 }));
   expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
 });
 

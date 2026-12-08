@@ -5,6 +5,8 @@ import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/600.css";
 import App from "./App";
 import { LanguageProvider } from "./i18n";
+import { AppBanners } from "./pwa/AppBanners";
+import { startApp } from "./pwa/register";
 import "./index.css";
 
 // Low-memory phones (2 GB or less) skip the heavy glass blur so the app stays smooth.
@@ -23,6 +25,9 @@ if (DesignPreview !== null) {
   });
 }
 
+// Installing, working offline and updates (not on the design preview).
+if (!showPreview) startApp();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <LanguageProvider>
@@ -33,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
       ) : (
         <App />
       )}
+      <AppBanners />
     </LanguageProvider>
   </StrictMode>,
 );

@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { t, useLanguage } from "../i18n";
 import { useDemo } from "../demo/demoContext";
 import { PageLink } from "../demo/PageLink";
+import { InstallCard } from "../pwa/InstallCard";
 import { api, ApiError } from "../lib/api";
 import { leaveTo } from "../lib/leave";
 import { supabase } from "../lib/supabase";
@@ -48,6 +49,8 @@ export function SettingsPage() {
       </Card>
 
       <LanguageCard />
+
+      <InstallCard />
 
       <AiSettingsCard />
 
